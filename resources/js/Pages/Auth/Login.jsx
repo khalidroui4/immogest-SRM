@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head, useForm } from '@inertiajs/react';
-import { User, Hash, LogIn, AlertCircle } from 'lucide-react';
+import { User, Lock, LogIn, AlertCircle } from 'lucide-react';
 import AuthLayout from '@/Layouts/AuthLayout';
 import Input from '@/Components/UI/Input';
 import Button from '@/Components/UI/Button';
@@ -8,7 +8,7 @@ import Button from '@/Components/UI/Button';
 export default function Login({ status }) {
     const { data, setData, post, processing, errors } = useForm({
         nom: '',
-        matricule: '',
+        password: '',
     });
 
     const handleSubmit = (e) => {
@@ -27,7 +27,7 @@ export default function Login({ status }) {
                     Connexion à votre espace
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
-                    Veuillez saisir votre nom et votre matricule d&apos;employé SRM Souss-Massa pour accéder à la plateforme.
+                    Veuillez saisir votre nom et votre mot de passe (matricule par défaut) pour accéder à la plateforme.
                 </p>
             </div>
 
@@ -61,16 +61,17 @@ export default function Login({ status }) {
                 />
 
                 <Input
-                    id="matricule"
-                    name="matricule"
-                    type="text"
-                    label="Matricule"
-                    placeholder="Ex : SRM-4582"
-                    icon={Hash}
-                    value={data.matricule}
-                    onChange={(e) => setData('matricule', e.target.value)}
-                    error={errors.matricule}
-                    autoComplete="username"
+                    id="password"
+                    name="password"
+                    type="password"
+                    label="Mot de passe"
+                    placeholder="Saisissez votre mot de passe"
+                    icon={Lock}
+                    showPasswordToggle
+                    value={data.password}
+                    onChange={(e) => setData('password', e.target.value)}
+                    error={errors.password}
+                    autoComplete="current-password"
                     required
                 />
 

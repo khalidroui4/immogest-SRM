@@ -16,7 +16,7 @@ class ImmobilisationController extends Controller
     public function index(Request $request): Response
     {
         $query = Immobilisation::query()
-            ->with(['materiel.family', 'materiel.marque', 'site.province']);
+            ->with(['materiel.family', 'materiel.marque', 'materiel.modele', 'site.province']);
 
         if ($search = $request->string('search')->trim()->value()) {
             $query->where(function ($q) use ($search) {
@@ -30,6 +30,15 @@ class ImmobilisationController extends Controller
             'materiels' => Materiel::with(['family', 'marque'])->orderBy('designation')->get(),
             'sites' => Site::orderBy('nom_site')->get(),
             'filters' => ['search' => $search],
+        ]);
+    }
+
+    public function show(Immobilisation $immobilisation): Response
+    {
+        $immobilisation->load(['materiel.family', 'materiel.marque', 'materiel.modele', 'site.province']);
+
+        return Inertia::render('Admin/ImmobilisationShow', [
+            'immobilisation' => $immobilisation,
         ]);
     }
 

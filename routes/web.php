@@ -31,20 +31,19 @@ Route::get('/login', function () {
 Route::post('/login', function (Request $request) {
     $validated = $request->validate([
         'nom' => ['required', 'string'],
-        'matricule' => ['required', 'string'],
+        'password' => ['required', 'string'],
     ], [
         'nom.required' => 'Le nom est obligatoire.',
-        'matricule.required' => 'Le matricule est obligatoire.',
+        'password.required' => 'Le mot de passe est obligatoire.',
     ]);
 
-    $user = User::where('matricule', trim($validated['matricule']))
-        ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($validated['nom']))])
+    $user = User::whereRaw('LOWER(name) = ?', [mb_strtolower(trim($validated['nom']))])
         ->first();
 
-    if (! $user) {
+    if (! $user || ! \Illuminate\Support\Facades\Hash::check($validated['password'], $user->password)) {
         return back()->withErrors([
-            'auth' => 'Nom ou matricule invalide.',
-        ])->onlyInput('nom', 'matricule');
+            'auth' => 'Nom ou mot de passe invalide.',
+        ])->onlyInput('nom');
     }
 
     Auth::login($user);
@@ -71,8 +70,19 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::put('/materiels/{materiel}', [CatalogController::class, 'updateMateriel'])->name('materiels.update');
     Route::delete('/materiels/{materiel}', [CatalogController::class, 'destroyMateriel'])->name('materiels.destroy');
 
+    Route::get('/marques', [CatalogController::class, 'marques'])->name('marques');
+    Route::post('/marques', [CatalogController::class, 'storeMarque'])->name('marques.store');
+    Route::put('/marques/{marque}', [CatalogController::class, 'updateMarque'])->name('marques.update');
+    Route::delete('/marques/{marque}', [CatalogController::class, 'destroyMarque'])->name('marques.destroy');
+
+    Route::get('/modeles', [CatalogController::class, 'modeles'])->name('modeles');
+    Route::post('/modeles', [CatalogController::class, 'storeModele'])->name('modeles.store');
+    Route::put('/modeles/{modele}', [CatalogController::class, 'updateModele'])->name('modeles.update');
+    Route::delete('/modeles/{modele}', [CatalogController::class, 'destroyModele'])->name('modeles.destroy');
+
     // 3. Gestion des immobilisations
     Route::get('/immobilisations', [ImmobilisationController::class, 'index'])->name('immobilisations');
+    Route::get('/immobilisations/{immobilisation}', [ImmobilisationController::class, 'show'])->name('immobilisations.show');
     Route::post('/immobilisations', [ImmobilisationController::class, 'store'])->name('immobilisations.store');
     Route::put('/immobilisations/{immobilisation}', [ImmobilisationController::class, 'update'])->name('immobilisations.update');
     Route::delete('/immobilisations/{immobilisation}', [ImmobilisationController::class, 'destroy'])->name('immobilisations.destroy');
@@ -80,6 +90,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     // 4. Gestion des affectations + PDF
     Route::get('/affectations', [AffectationController::class, 'index'])->name('affectations');
     Route::post('/affectations', [AffectationController::class, 'store'])->name('affectations.store');
+    Route::post('/affectations/{affectation}/cloture', [AffectationController::class, 'cloture'])->name('affectations.cloture');
     Route::delete('/affectations/{affectation}', [AffectationController::class, 'destroy'])->name('affectations.destroy');
     Route::get('/affectations/{affectation}/pdf/preview', [AssignmentPdfController::class, 'preview'])->name('affectations.pdf.preview');
     Route::get('/affectations/{affectation}/pdf/download', [AssignmentPdfController::class, 'download'])->name('affectations.pdf.download');
@@ -113,4 +124,17 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
             'user' => $user,
         ]);
     })->name('profil');
+
+    Route::put('/profil/password', function (\Illuminate\Http\Request $request) {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        $request->user()->update([
+            'password' => \Illuminate\Support\Facades\Hash::make($data['password']),
+        ]);
+
+        return back()->with('success', 'Mot de passe mis à jour avec succès.');
+    })->name('profil.password');
 });

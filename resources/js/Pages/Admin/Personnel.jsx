@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { confirmDelete } from '@/utils/confirmDelete';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { Plus, Pencil, Trash2, Eye } from 'lucide-react';
@@ -9,18 +9,44 @@ import Input from '@/Components/UI/Input';
 import Select from '@/Components/UI/Select';
 import Modal from '@/Components/UI/Modal';
 import DataTable from '@/Components/UI/DataTable';
-import SearchInput from '@/Components/UI/SearchInput';
+import FilterPanel from '@/Components/UI/FilterPanel';
 
-export default function Personnel({ employees, directions, fonctions, sites, filters }) {
+export default function Personnel({ employees, directions, fonctions, sites }) {
     const { flash } = usePage().props;
-    const [search, setSearch] = useState(filters?.search || '');
+    const [matriculeFilter, setMatriculeFilter] = useState('');
+    const [nomFilter, setNomFilter] = useState('');
+    const [directionFilter, setDirectionFilter] = useState('');
+    const [fonctionFilter, setFonctionFilter] = useState('');
+    const [siteFilter, setSiteFilter] = useState('');
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState(null);
 
+    const filteredEmployees = useMemo(() => {
+        const matQ = matriculeFilter.trim().toLowerCase();
+        const nomQ = nomFilter.trim().toLowerCase();
+        return employees.filter((e) => {
+            if (matQ && !(e.matricule || '').toLowerCase().includes(matQ)) return false;
+            const fullName = `${e.nom || ''} ${e.prenom || ''}`.toLowerCase();
+            if (nomQ && !fullName.includes(nomQ)) return false;
+            if (directionFilter && String(e.direction_id) !== directionFilter) return false;
+            if (fonctionFilter && String(e.fonction_id) !== fonctionFilter) return false;
+            if (siteFilter && String(e.site_id) !== siteFilter) return false;
+            return true;
+        });
+    }, [employees, matriculeFilter, nomFilter, directionFilter, fonctionFilter, siteFilter]);
+
+    const activeFilterCount = [matriculeFilter, nomFilter, directionFilter, fonctionFilter, siteFilter].filter(Boolean).length;
+    const resetFilters = () => {
+        setMatriculeFilter('');
+        setNomFilter('');
+        setDirectionFilter('');
+        setFonctionFilter('');
+        setSiteFilter('');
+    };
+
     const form = useForm({
         matricule: '',
-        nom: '',
-        prenom: '',
+        nom_complet: '',
         direction_id: '',
         fonction_id: '',
         site_id: '',
@@ -46,8 +72,7 @@ export default function Personnel({ employees, directions, fonctions, sites, fil
         setEditing(emp);
         form.setData({
             matricule: emp.matricule,
-            nom: emp.nom,
-            prenom: emp.prenom,
+            nom_complet: `${emp.nom || ''} ${emp.prenom || ''}`.trim(),
             direction_id: emp.direction_id || '',
             fonction_id: emp.fonction_id || '',
             site_id: emp.site_id || '',
@@ -88,20 +113,27 @@ export default function Personnel({ employees, directions, fonctions, sites, fil
                 </div>
             )}
 
-            <div className="mb-5">
-                <SearchInput
-                    value={search}
-                    onChange={handleSearch}
-                    placeholder="Rechercher par matricule, nom..."
-                    className="w-full sm:w-72"
-                />
-            </div>
+            <FilterPanel activeCount={activeFilterCount} onReset={resetFilters}>
+                <Input label="Matricule" placeholder="Ex : SRM-1001..." value={matriculeFilter} onChange={(e) => setMatriculeFilter(e.target.value)} required={false} />
+                <Input label="Nom / Prénom" placeholder="Rechercher..." value={nomFilter} onChange={(e) => setNomFilter(e.target.value)} required={false} />
+                <Select label="Direction" value={directionFilter} onChange={(e) => setDirectionFilter(e.target.value)} required={false}>
+                    <option value="">Toutes les directions</option>
+                    {directions.map((d) => <option key={d.id} value={d.id}>{d.nom_direction}</option>)}
+                </Select>
+                <Select label="Fonction" value={fonctionFilter} onChange={(e) => setFonctionFilter(e.target.value)} required={false}>
+                    <option value="">Toutes les fonctions</option>
+                    {fonctions.map((f) => <option key={f.id} value={f.id}>{f.nom_fonction}</option>)}
+                </Select>
+                <Select label="Site" value={siteFilter} onChange={(e) => setSiteFilter(e.target.value)} required={false}>
+                    <option value="">Tous les sites</option>
+                    {sites.map((s) => <option key={s.id} value={s.id}>{s.nom_site}</option>)}
+                </Select>
+            </FilterPanel>
 
             <Card bodyClassName="p-0">
                 <DataTable
                     columns={[
-                        { key: 'nom', label: 'Nom', cellClassName: 'font-semibold text-slate-800' },
-                        { key: 'prenom', label: 'Prénom', cellClassName: 'font-medium text-slate-800' },
+                        { key: 'nom_complet', label: 'Nom et prénom', render: (r) => `${r.nom || ''} ${r.prenom || ''}`.trim() || '—', cellClassName: 'font-semibold text-slate-800' },
                         { key: 'fonction', label: 'Fonction', render: (r) => r.fonction?.nom_fonction || '—' },
                         { key: 'matricule', label: 'Matricule', cellClassName: 'font-mono text-xs font-semibold text-[#11508F]' },
                         { key: 'direction', label: 'Direction', render: (r) => r.direction?.nom_direction || '—' },
@@ -110,6 +142,7 @@ export default function Personnel({ employees, directions, fonctions, sites, fil
                         { key: 'service', label: 'Service', render: (r) => r.service?.nom_service || '—' },
                         { key: 'province', label: 'Province', render: (r) => r.province?.nom_province || '—' },
                         { key: 'site', label: 'Site', render: (r) => r.site?.nom_site || '—' },
+                        { key: 'statut', label: 'Statut', render: (r) => r.statut || '—' },
                         {
                             key: 'actions',
                             label: 'Actions',
@@ -128,7 +161,7 @@ export default function Personnel({ employees, directions, fonctions, sites, fil
                             ),
                         },
                     ]}
-                    data={employees}
+                    data={filteredEmployees}
                     emptyMessage="Aucun employé enregistré."
                 />
             </Card>
@@ -143,8 +176,7 @@ export default function Personnel({ employees, directions, fonctions, sites, fil
                         </Select>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Input label="Nom" value={form.data.nom} onChange={(e) => form.setData('nom', e.target.value)} error={form.errors.nom} required />
-                        <Input label="Prénom" value={form.data.prenom} onChange={(e) => form.setData('prenom', e.target.value)} error={form.errors.prenom} required />
+                        <Input label="Nom et prénom" value={form.data.nom_complet} onChange={(e) => form.setData('nom_complet', e.target.value)} error={form.errors.nom_complet} required />
                     </div>
                     <Select label="Direction" value={form.data.direction_id} onChange={(e) => form.setData('direction_id', e.target.value)}>
                         <option value="">Aucune direction</option>

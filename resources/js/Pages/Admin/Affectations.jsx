@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { confirmDelete } from '@/utils/confirmDelete';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import { Plus, Trash2, Eye, Download, Printer } from 'lucide-react';
+import { Plus, Trash2, Eye, Download, Printer, Lock } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Card from '@/Components/UI/Card';
 import Button from '@/Components/UI/Button';
@@ -10,23 +10,41 @@ import Select from '@/Components/UI/Select';
 import Modal from '@/Components/UI/Modal';
 import DataTable from '@/Components/UI/DataTable';
 import StatusBadge from '@/Components/UI/StatusBadge';
-import SearchInput from '@/Components/UI/SearchInput';
+import FilterPanel from '@/Components/UI/FilterPanel';
 
 export default function Affectations({ affectations, employees, availableAssets }) {
     const { flash } = usePage().props;
     const [modalOpen, setModalOpen] = useState(false);
-    const [search, setSearch] = useState('');
+    const [refFilter, setRefFilter] = useState('');
+    const [beneficiaireFilter, setBeneficiaireFilter] = useState('');
+    const [affectateurFilter, setAffectateurFilter] = useState('');
+    const [clotureFilter, setClotureFilter] = useState('');
+    const [dateFilter, setDateFilter] = useState('');
 
     const filteredAffectations = useMemo(() => {
-        const q = search.trim().toLowerCase();
-        if (!q) return affectations;
+        const refQ = refFilter.trim().toLowerCase();
+        const benQ = beneficiaireFilter.trim().toLowerCase();
+        const affQ = affectateurFilter.trim().toLowerCase();
         return affectations.filter((a) => {
-            const ref = (a.reference_affectation || '').toLowerCase();
+            if (refQ && !(a.reference_affectation || '').toLowerCase().includes(refQ)) return false;
             const beneficiaire = a.employee ? `${a.employee.nom} ${a.employee.prenom}`.toLowerCase() : '';
-            const affectateur = (a.affectateur || '').toLowerCase();
-            return ref.includes(q) || beneficiaire.includes(q) || affectateur.includes(q);
+            if (benQ && !beneficiaire.includes(benQ)) return false;
+            if (affQ && !(a.affectateur || '').toLowerCase().includes(affQ)) return false;
+            if (clotureFilter === 'cloture' && !a.cloture) return false;
+            if (clotureFilter === 'actif' && a.cloture) return false;
+            if (dateFilter && a.date_affectation?.slice(0, 10) !== dateFilter) return false;
+            return true;
         });
-    }, [affectations, search]);
+    }, [affectations, refFilter, beneficiaireFilter, affectateurFilter, clotureFilter, dateFilter]);
+
+    const activeFilterCount = [refFilter, beneficiaireFilter, affectateurFilter, clotureFilter, dateFilter].filter(Boolean).length;
+    const resetFilters = () => {
+        setRefFilter('');
+        setBeneficiaireFilter('');
+        setAffectateurFilter('');
+        setClotureFilter('');
+        setDateFilter('');
+    };
 
     const form = useForm({
         reference_affectation: `AFF-${new Date().getFullYear()}-${String(affectations.length + 1).padStart(4, '0')}`,
@@ -36,7 +54,6 @@ export default function Affectations({ affectations, employees, availableAssets 
         affectateur: '',
         responsable_hierarchique: '',
         responsable_repartition: '',
-        observations: '',
     });
 
     const toggleAsset = (id) => {
@@ -79,24 +96,38 @@ export default function Affectations({ affectations, employees, availableAssets 
                 </div>
             )}
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-                <SearchInput
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Rechercher par référence, bénéficiaire ou affectateur..."
-                    className="w-full sm:w-96"
-                />
+            <div className="flex justify-end mb-4">
                 <Button onClick={() => setModalOpen(true)} variant="primary">
                     <Plus className="h-4 w-4" />
                     Nouvelle affectation
                 </Button>
             </div>
 
+            <FilterPanel activeCount={activeFilterCount} onReset={resetFilters}>
+                <Input label="Référence" placeholder="Ex : AFF-2026..." value={refFilter} onChange={(e) => setRefFilter(e.target.value)} required={false} />
+                <Input label="Bénéficiaire" placeholder="Nom ou prénom..." value={beneficiaireFilter} onChange={(e) => setBeneficiaireFilter(e.target.value)} required={false} />
+                <Input label="Affectateur" placeholder="Nom de l'affectateur..." value={affectateurFilter} onChange={(e) => setAffectateurFilter(e.target.value)} required={false} />
+                <Select label="Clôturé" value={clotureFilter} onChange={(e) => setClotureFilter(e.target.value)} required={false}>
+                    <option value="">Tous</option>
+                    <option value="actif">Actif</option>
+                    <option value="cloture">Clôturé</option>
+                </Select>
+                <Input label="Date d'affectation" type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} required={false} />
+            </FilterPanel>
+
             <Card bodyClassName="p-0">
                 <DataTable
                     columns={[
                         { key: 'reference_affectation', label: 'Référence', cellClassName: 'font-mono text-xs font-semibold text-[#11508F]' },
                         { key: 'employee', label: 'Bénéficiaire', render: (r) => <span className="font-medium text-slate-800">{r.employee ? `${r.employee.nom} ${r.employee.prenom}` : '—'}</span> },
+                        { key: 'employee_matricule', label: 'Matricule', render: (r) => <span className="font-mono text-xs text-[#11508F]">{r.employee?.matricule || '—'}</span> },
+                        { key: 'employee_fonction', label: 'Fonction', render: (r) => r.employee?.fonction?.nom_fonction || '—' },
+                        { key: 'employee_direction', label: 'Direction', render: (r) => r.employee?.direction?.nom_direction || '—' },
+                        { key: 'employee_departement', label: 'Département', render: (r) => r.employee?.departement?.nom_departement || '—' },
+                        { key: 'employee_division', label: 'Division', render: (r) => r.employee?.division?.nom_division || '—' },
+                        { key: 'employee_service', label: 'Service', render: (r) => r.employee?.service?.nom_service || '—' },
+                        { key: 'employee_province', label: 'Province', render: (r) => r.employee?.province?.nom_province || '—' },
+                        { key: 'employee_site', label: 'Site', render: (r) => r.employee?.site?.nom_site || '—' },
                         {
                             key: 'details',
                             label: 'Matériel(s)',
@@ -106,8 +137,18 @@ export default function Affectations({ affectations, employees, availableAssets 
                         { key: 'affectateur', label: 'Affectateur', render: (r) => r.affectateur || '—' },
                         { key: 'responsable_hierarchique', label: 'Responsable hiérarchique', render: (r) => r.responsable_hierarchique || '—' },
                         { key: 'responsable_repartition', label: 'Responsable répartition', render: (r) => r.responsable_repartition || '—' },
-                        { key: 'date_affectation', label: 'Date', render: (r) => r.date_affectation?.slice(0, 10) },
-                        { key: 'statut', label: 'Statut', render: (r) => <StatusBadge status={r.statut} label={r.statut === 'en_attente' ? 'En attente' : r.statut} /> },
+                        { key: 'date_affectation', label: "Date d'affectation", render: (r) => r.date_affectation?.slice(0, 10) || '—' },
+                        {
+                            key: 'cloture',
+                            label: 'Clôturé',
+                            render: (r) => (
+                                <StatusBadge
+                                    status={r.cloture ? 'reforme' : 'valide'}
+                                    label={r.cloture ? 'Clôturé' : 'Actif'}
+                                />
+                            ),
+                        },
+                        { key: 'date_cloture', label: 'Date de clôture', render: (r) => r.date_cloture?.slice(0, 10) || '—' },
                         {
                             key: 'actions',
                             label: 'Actions',
@@ -137,6 +178,16 @@ export default function Affectations({ affectations, employees, availableAssets 
                                     >
                                         <Printer className="h-4 w-4" />
                                     </button>
+                                    {!row.cloture && (
+                                        <button
+                                            type="button"
+                                            onClick={() => router.post(`/admin/affectations/${row.id}/cloture`)}
+                                            className="p-1.5 text-slate-500 hover:text-amber-600 cursor-pointer"
+                                            title="Clôturer l'affectation"
+                                        >
+                                            <Lock className="h-4 w-4" />
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
                                         onClick={() => confirmDelete(`/admin/affectations/${row.id}`)}
@@ -199,8 +250,6 @@ export default function Affectations({ affectations, employees, availableAssets 
                         <Input label="Resp. hiérarchique" value={form.data.responsable_hierarchique} onChange={(e) => form.setData('responsable_hierarchique', e.target.value)} />
                         <Input label="Resp. répartition" value={form.data.responsable_repartition} onChange={(e) => form.setData('responsable_repartition', e.target.value)} />
                     </div>
-
-                    <Input label="Observations" value={form.data.observations} onChange={(e) => form.setData('observations', e.target.value)} />
 
                     <div className="flex justify-end gap-2 pt-2">
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>Annuler</Button>

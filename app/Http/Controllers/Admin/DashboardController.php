@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Employee;
+use App\Models\Immobilisation;
 use App\Models\Materiel;
 use App\Models\Site;
 use Inertia\Inertia;
@@ -16,6 +17,7 @@ class DashboardController extends Controller
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
                 'stockMateriels' => (int) Materiel::sum('quantite'),
+                'affectedImmobilisations' => Immobilisation::where('statut', 'affecte')->count(),
                 'totalEmployees' => Employee::count(),
                 'totalSites' => Site::count(),
             ],

@@ -9,33 +9,44 @@ import Input from '@/Components/UI/Input';
 import Select from '@/Components/UI/Select';
 import Modal from '@/Components/UI/Modal';
 import DataTable from '@/Components/UI/DataTable';
-import SearchInput from '@/Components/UI/SearchInput';
+import FilterPanel from '@/Components/UI/FilterPanel';
 
 export default function Familles({ families, marques, modeles, materiels }) {
     const { flash } = usePage().props;
+    const [designationFilter, setDesignationFilter] = useState('');
     const [familyFilter, setFamilyFilter] = useState('');
     const [marqueFilter, setMarqueFilter] = useState('');
-    const [search, setSearch] = useState('');
+    const [modeleFilter, setModeleFilter] = useState('');
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState(null);
 
     const form = useForm({
         designation: '',
         family_id: '',
-        marque: '',
-        modele: '',
+        marque_id: '',
+        modele_id: '',
         quantite: 0,
         caracteristiques: '',
     });
 
     const filteredMateriels = useMemo(() => {
+        const q = designationFilter.trim().toLowerCase();
         return materiels.filter((m) => {
+            if (q && !(m.designation || '').toLowerCase().includes(q)) return false;
             if (familyFilter && String(m.family_id) !== familyFilter) return false;
             if (marqueFilter && String(m.marque_id) !== marqueFilter) return false;
-            if (search && !m.designation.toLowerCase().includes(search.toLowerCase())) return false;
+            if (modeleFilter && String(m.modele_id) !== modeleFilter) return false;
             return true;
         });
-    }, [materiels, familyFilter, marqueFilter, search]);
+    }, [materiels, designationFilter, familyFilter, marqueFilter, modeleFilter]);
+
+    const activeFilterCount = [designationFilter, familyFilter, marqueFilter, modeleFilter].filter(Boolean).length;
+    const resetFilters = () => {
+        setDesignationFilter('');
+        setFamilyFilter('');
+        setMarqueFilter('');
+        setModeleFilter('');
+    };
 
     const openCreate = () => {
         setEditing(null);
@@ -49,8 +60,8 @@ export default function Familles({ families, marques, modeles, materiels }) {
         form.setData({
             designation: m.designation,
             family_id: m.family_id || '',
-            marque: m.marque?.nom_marque || '',
-            modele: m.modele?.nom_modele || '',
+            marque_id: m.marque_id || '',
+            modele_id: m.modele_id || '',
             quantite: m.quantite ?? 0,
             caracteristiques: m.caracteristiques || '',
         });
@@ -66,13 +77,18 @@ export default function Familles({ families, marques, modeles, materiels }) {
         }
     };
 
+    const availableModeles = useMemo(() => {
+        if (!form.data.marque_id) return [];
+        return modeles.filter((m) => String(m.marque_id) === String(form.data.marque_id));
+    }, [modeles, form.data.marque_id]);
+
     return (
         <AdminLayout>
-            <Head title="Gestion des familles" />
+            <Head title="Gestion des matériels" />
 
             <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-xl font-bold text-[#11508F]">Gestion des familles et matériels</h1>
+                    <h1 className="text-xl font-bold text-[#11508F]">Gestion des matériels</h1>
                     <p className="text-sm text-slate-500">Matériel informatique et Matériel mobilier</p>
                 </div>
                 <Button onClick={openCreate} variant="primary">
@@ -88,16 +104,27 @@ export default function Familles({ families, marques, modeles, materiels }) {
             )}
 
             {/* Filters */}
-            <div className="flex flex-wrap items-center gap-3 mb-5">
-                <Select value={familyFilter} onChange={(e) => setFamilyFilter(e.target.value)} className="w-full sm:w-52">
+            <FilterPanel activeCount={activeFilterCount} onReset={resetFilters}>
+                <Input
+                    label="Désignation"
+                    placeholder="Filtrer par désignation..."
+                    value={designationFilter}
+                    onChange={(e) => setDesignationFilter(e.target.value)}
+                    required={false}
+                />
+                <Select label="Famille" value={familyFilter} onChange={(e) => setFamilyFilter(e.target.value)} required={false}>
                     <option value="">Toutes les familles</option>
                     {families.map((f) => <option key={f.id} value={f.id}>{f.nom_famille}</option>)}
                 </Select>
-                <Select value={marqueFilter} onChange={(e) => setMarqueFilter(e.target.value)} className="w-full sm:w-48">
+                <Select label="Marque" value={marqueFilter} onChange={(e) => setMarqueFilter(e.target.value)} required={false}>
                     <option value="">Toutes les marques</option>
                     {marques.map((m) => <option key={m.id} value={m.id}>{m.nom_marque}</option>)}
                 </Select>
-            </div>
+                <Select label="Modèle" value={modeleFilter} onChange={(e) => setModeleFilter(e.target.value)} required={false}>
+                    <option value="">Tous les modèles</option>
+                    {modeles.map((m) => <option key={m.id} value={m.id}>{m.nom_modele}</option>)}
+                </Select>
+            </FilterPanel>
 
             <Card bodyClassName="p-0">
                 <DataTable
@@ -105,6 +132,7 @@ export default function Familles({ families, marques, modeles, materiels }) {
                         { key: 'designation', label: 'Désignation', cellClassName: 'font-semibold text-slate-800' },
                         { key: 'marque', label: 'Marque', render: (r) => r.marque?.nom_marque || '—' },
                         { key: 'modele', label: 'Modèle', render: (r) => r.modele?.nom_modele || '—' },
+                        { key: 'caracteristiques', label: 'Caractéristiques', render: (r) => r.caracteristiques || '—', cellClassName: 'text-slate-500 max-w-xs truncate' },
                         { key: 'quantite', label: 'Quantité', cellClassName: 'font-semibold text-[#11508F] tabular-nums' },
                         { key: 'family', label: 'Famille', render: (r) => r.family?.nom_famille || '—' },
                         {
@@ -130,16 +158,32 @@ export default function Familles({ families, marques, modeles, materiels }) {
             <Modal open={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Modifier le matériel' : 'Ajouter un matériel'}>
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <Input label="Désignation" value={form.data.designation} onChange={(e) => form.setData('designation', e.target.value)} error={form.errors.designation} required />
-                    <Select label="Famille" value={form.data.family_id} onChange={(e) => form.setData('family_id', e.target.value)} error={form.errors.family_id} required>
-                        <option value="">Sélectionner une famille</option>
-                        {families.map((f) => <option key={f.id} value={f.id}>{f.nom_famille}</option>)}
-                    </Select>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Input label="Marque" value={form.data.marque} onChange={(e) => form.setData('marque', e.target.value)} error={form.errors.marque} />
-                        <Input label="Modèle" value={form.data.modele} onChange={(e) => form.setData('modele', e.target.value)} error={form.errors.modele} />
+                        <Select
+                            label="Marque"
+                            value={form.data.marque_id}
+                            onChange={(e) => {
+                                form.setData((prev) => ({ ...prev, marque_id: e.target.value, modele_id: '' }));
+                            }}
+                            error={form.errors.marque_id}
+                        >
+                            <option value="">Sélectionner une marque</option>
+                            {marques.map((m) => <option key={m.id} value={m.id}>{m.nom_marque}</option>)}
+                        </Select>
+                        <Select
+                            label="Modèle"
+                            value={form.data.modele_id}
+                            onChange={(e) => form.setData('modele_id', e.target.value)}
+                            error={form.errors.modele_id}
+                            disabled={!form.data.marque_id}
+                        >
+                            <option value="">
+                                {form.data.marque_id ? 'Sélectionner un modèle' : 'Choisissez d\'abord une marque'}
+                            </option>
+                            {availableModeles.map((m) => <option key={m.id} value={m.id}>{m.nom_modele}</option>)}
+                        </Select>
                     </div>
                     <Input label="Quantité" type="number" min="0" value={form.data.quantite} onChange={(e) => form.setData('quantite', e.target.value)} error={form.errors.quantite} required />
-                    <Input label="Caractéristiques" value={form.data.caracteristiques} onChange={(e) => form.setData('caracteristiques', e.target.value)} />
                     <div className="flex justify-end gap-2 pt-2">
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>Annuler</Button>
                         <Button type="submit" loading={form.processing}>Enregistrer</Button>

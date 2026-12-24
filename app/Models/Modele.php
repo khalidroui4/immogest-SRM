@@ -8,7 +8,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Modele extends Model
 {
-    protected $fillable = ['nom_modele', 'marque_id'];
+    protected $fillable = ['nom_modele', 'marque_id', 'caracteristiques'];
+
+    public function family(): BelongsTo
+    {
+        return $this->belongsTo(Family::class);
+    }
 
     public function marque(): BelongsTo
     {

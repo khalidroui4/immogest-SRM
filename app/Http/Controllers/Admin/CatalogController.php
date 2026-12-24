@@ -46,29 +46,103 @@ class CatalogController extends Controller
     {
         $data = $request->validate([
             'designation' => ['required', 'string', 'max:255'],
-            'family_id' => ['required', 'exists:families,id'],
-            'marque' => ['nullable', 'string', 'max:255'],
-            'modele' => ['nullable', 'string', 'max:255'],
+            'marque_id' => ['required', 'exists:marques,id'],
+            'modele_id' => ['required', 'exists:modeles,id'],
             'quantite' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $marque = Marque::find($data['marque_id']);
+        $modele = Modele::find($data['modele_id']);
+
+        $data['family_id'] = $marque?->family_id ?? $modele?->family_id ?? Family::first()?->id;
+        $data['caracteristiques'] = $modele?->caracteristiques;
+
+        return $data;
+    }
+
+    public function marques(): Response
+    {
+        return Inertia::render('Admin/Marques', [
+            'marques' => Marque::with('family')->orderBy('nom_marque')->get(),
+            'families' => Family::orderBy('nom_famille')->get(),
+        ]);
+    }
+
+    public function storeMarque(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'nom_marque' => ['required', 'string', 'max:255', 'unique:marques,nom_marque'],
+            'family_id' => ['nullable', 'exists:families,id'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        Marque::create($data);
+
+        return back()->with('success', 'Marque ajoutée avec succès.');
+    }
+
+    public function updateMarque(Request $request, Marque $marque): RedirectResponse
+    {
+        $data = $request->validate([
+            'nom_marque' => ['required', 'string', 'max:255', 'unique:marques,nom_marque,' . $marque->id],
+            'family_id' => ['nullable', 'exists:families,id'],
+            'description' => ['nullable', 'string'],
+        ]);
+
+        $marque->update($data);
+
+        return back()->with('success', 'Marque mise à jour.');
+    }
+
+    public function destroyMarque(Marque $marque): RedirectResponse
+    {
+        $marque->delete();
+
+        return back()->with('success', 'Marque supprimée.');
+    }
+
+    public function modeles(): Response
+    {
+        return Inertia::render('Admin/Modeles', [
+            'modeles' => Modele::with(['marque', 'family'])->orderBy('nom_modele')->get(),
+            'marques' => Marque::with('family')->orderBy('nom_marque')->get(),
+            'families' => Family::orderBy('nom_famille')->get(),
+        ]);
+    }
+
+    public function storeModele(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'nom_modele' => ['required', 'string', 'max:255'],
+            'marque_id' => ['required', 'exists:marques,id'],
+            'family_id' => ['nullable', 'exists:families,id'],
             'caracteristiques' => ['nullable', 'string'],
         ]);
 
-        $marqueName = trim((string) ($data['marque'] ?? ''));
-        $modeleName = trim((string) ($data['modele'] ?? ''));
+        Modele::create($data);
 
-        $data['marque_id'] = $marqueName !== ''
-            ? Marque::firstOrCreate(['nom_marque' => $marqueName])->id
-            : null;
-        $data['modele_id'] = ($modeleName !== '' && $data['marque_id'] !== null)
-            ? Modele::firstOrCreate([
-                'nom_modele' => $modeleName,
-                'marque_id' => $data['marque_id'],
-            ])->id
-            : null;
+        return back()->with('success', 'Modèle ajouté avec succès.');
+    }
 
-        unset($data['marque'], $data['modele']);
+    public function updateModele(Request $request, Modele $modele): RedirectResponse
+    {
+        $data = $request->validate([
+            'nom_modele' => ['required', 'string', 'max:255'],
+            'marque_id' => ['required', 'exists:marques,id'],
+            'family_id' => ['nullable', 'exists:families,id'],
+            'caracteristiques' => ['nullable', 'string'],
+        ]);
 
-        return $data;
+        $modele->update($data);
+
+        return back()->with('success', 'Modèle mis à jour.');
+    }
+
+    public function destroyModele(Modele $modele): RedirectResponse
+    {
+        $modele->delete();
+
+        return back()->with('success', 'Modèle supprimé.');
     }
 
     public function destroyMateriel(Materiel $materiel): RedirectResponse

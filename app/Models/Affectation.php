@@ -13,18 +13,21 @@ class Affectation extends Model
         'reference_affectation',
         'employee_id',
         'date_affectation',
+        'cloture',
+        'date_cloture',
         'statut',
         'created_by',
         'affectateur',
         'responsable_hierarchique',
         'responsable_repartition',
-        'observations',
     ];
 
     protected function casts(): array
     {
         return [
             'date_affectation' => 'date',
+            'date_cloture' => 'date',
+            'cloture' => 'boolean',
         ];
     }
 

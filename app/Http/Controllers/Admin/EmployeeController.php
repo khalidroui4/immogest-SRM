@@ -62,17 +62,7 @@ class EmployeeController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'matricule' => ['required', 'string', 'max:50', 'unique:employees,matricule'],
-            'nom' => ['required', 'string', 'max:100'],
-            'prenom' => ['required', 'string', 'max:100'],
-            'direction_id' => ['nullable', 'exists:directions,id'],
-            'fonction_id' => ['nullable', 'exists:fonctions,id'],
-            'site_id' => ['nullable', 'exists:sites,id'],
-            'email' => ['nullable', 'email', 'unique:employees,email'],
-            'telephone' => ['nullable', 'string', 'max:30'],
-            'statut' => ['required', 'in:actif,inactif'],
-        ]);
+        $data = $this->validateEmployee($request);
 
         Employee::create($data);
 
@@ -81,21 +71,47 @@ class EmployeeController extends Controller
 
     public function update(Request $request, Employee $employee): RedirectResponse
     {
-        $data = $request->validate([
-            'matricule' => ['required', 'string', 'max:50', 'unique:employees,matricule,'.$employee->id],
-            'nom' => ['required', 'string', 'max:100'],
-            'prenom' => ['required', 'string', 'max:100'],
-            'direction_id' => ['nullable', 'exists:directions,id'],
-            'fonction_id' => ['nullable', 'exists:fonctions,id'],
-            'site_id' => ['nullable', 'exists:sites,id'],
-            'email' => ['nullable', 'email', 'unique:employees,email,'.$employee->id],
-            'telephone' => ['nullable', 'string', 'max:30'],
-            'statut' => ['required', 'in:actif,inactif'],
-        ]);
+        $data = $this->validateEmployee($request, $employee);
 
         $employee->update($data);
 
         return back()->with('success', 'Employé mis à jour.');
+    }
+
+    private function validateEmployee(Request $request, ?Employee $employee = null): array
+    {
+        $ignoreId = $employee ? ',' . $employee->id : '';
+        $data = $request->validate([
+            'matricule' => ['required', 'string', 'max:50', 'unique:employees,matricule' . $ignoreId],
+            'nom_complet' => ['required', 'string', 'max:200'],
+            'direction_id' => ['nullable', 'exists:directions,id'],
+            'fonction_id' => ['nullable', 'exists:fonctions,id'],
+            'site_id' => ['nullable', 'exists:sites,id'],
+            'email' => ['nullable', 'email', 'unique:employees,email' . $ignoreId],
+            'telephone' => ['nullable', 'string', 'max:30'],
+            'statut' => ['required', 'in:actif,inactif'],
+        ]);
+
+        $parts = preg_split('/\s+/', trim($data['nom_complet']), 2);
+        $nom = $parts[0] ?? '';
+        $prenom = $parts[1] ?? '';
+
+        $duplicate = Employee::whereRaw('LOWER(nom) = ? AND LOWER(prenom) = ?', [
+            mb_strtolower($nom),
+            mb_strtolower($prenom),
+        ])->when($employee, fn ($q) => $q->where('id', '!=', $employee->id))->exists();
+
+        if ($duplicate) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'nom_complet' => 'Un employé avec ce nom et prénom existe déjà.',
+            ]);
+        }
+
+        $data['nom'] = $nom;
+        $data['prenom'] = $prenom;
+        unset($data['nom_complet']);
+
+        return $data;
     }
 
     public function destroy(Employee $employee): RedirectResponse

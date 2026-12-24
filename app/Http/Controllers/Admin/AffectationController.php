@@ -18,7 +18,16 @@ class AffectationController extends Controller
     public function index(): Response
     {
         return Inertia::render('Admin/Affectations', [
-            'affectations' => Affectation::with(['employee.direction', 'details.immobilisation.materiel'])
+            'affectations' => Affectation::with([
+                'employee.direction',
+                'employee.departement',
+                'employee.division',
+                'employee.service',
+                'employee.fonction',
+                'employee.province',
+                'employee.site',
+                'details.immobilisation.materiel',
+            ])
                 ->latest()
                 ->get(),
             'employees' => Employee::where('statut', 'actif')->orderBy('nom')->get(),
@@ -40,7 +49,6 @@ class AffectationController extends Controller
             'affectateur' => ['nullable', 'string', 'max:255'],
             'responsable_hierarchique' => ['nullable', 'string', 'max:255'],
             'responsable_repartition' => ['nullable', 'string', 'max:255'],
-            'observations' => ['nullable', 'string'],
         ]);
 
         $affectation = $service->createAffectation(
@@ -52,6 +60,21 @@ class AffectationController extends Controller
         $affectation->update(['statut' => 'valide']);
 
         return back()->with('success', 'Affectation créée avec succès.');
+    }
+
+    public function cloture(Affectation $affectation): RedirectResponse
+    {
+        if (!$affectation->cloture) {
+            foreach ($affectation->details as $detail) {
+                $detail->immobilisation?->update(['statut' => 'en_stock']);
+            }
+            $affectation->update([
+                'cloture' => true,
+                'date_cloture' => now()->toDateString(),
+            ]);
+        }
+
+        return back()->with('success', 'Affectation clôturée et matériel remis en stock.');
     }
 
     public function destroy(Affectation $affectation): RedirectResponse
