@@ -17,6 +17,7 @@ class DashboardController extends Controller
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
                 'stockMateriels' => (int) Materiel::sum('quantite'),
+                'stockImmobilisations' => Immobilisation::where('statut', 'en_stock')->count(),
                 'affectedImmobilisations' => Immobilisation::where('statut', 'affecte')->count(),
                 'totalEmployees' => Employee::count(),
                 'totalSites' => Site::count(),

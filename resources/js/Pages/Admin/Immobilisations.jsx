@@ -19,7 +19,7 @@ const STATUT_LABELS = {
     reforme: 'Réformé',
 };
 
-export default function Immobilisations({ immobilisations, materiels, sites }) {
+export default function Immobilisations({ immobilisations, materiels, sites, provinces = [] }) {
     const { flash } = usePage().props;
     const [invFilter, setInvFilter] = useState('');
     const [serieFilter, setSerieFilter] = useState('');
@@ -60,11 +60,16 @@ export default function Immobilisations({ immobilisations, materiels, sites }) {
         numero_serie: '',
         date_acquisition: '',
         valeur_acquisition: '',
-        etat: 'bon',
         statut: 'en_stock',
+        province_id: '',
         site_id: '',
         emplacement: '',
     });
+
+    const availableSites = useMemo(() => {
+        if (!form.data.province_id) return [];
+        return sites.filter((s) => String(s.province_id) === String(form.data.province_id));
+    }, [sites, form.data.province_id]);
 
     const handleSearch = (e) => {
         const val = e.target.value;
@@ -75,7 +80,7 @@ export default function Immobilisations({ immobilisations, materiels, sites }) {
     const openCreate = () => {
         setEditing(null);
         form.reset();
-        form.setData({ ...form.data, etat: 'bon', statut: 'en_stock' });
+        form.setData({ ...form.data, statut: 'en_stock', province_id: '', site_id: '' });
         setModalOpen(true);
     };
 
@@ -87,8 +92,8 @@ export default function Immobilisations({ immobilisations, materiels, sites }) {
             numero_serie: item.numero_serie || '',
             date_acquisition: item.date_acquisition ? item.date_acquisition.slice(0, 10) : '',
             valeur_acquisition: item.valeur_acquisition || '',
-            etat: item.etat,
             statut: item.statut,
+            province_id: item.site?.province_id || '',
             site_id: item.site_id || '',
             emplacement: item.emplacement || '',
         });
@@ -195,28 +200,39 @@ export default function Immobilisations({ immobilisations, materiels, sites }) {
                         ))}
                     </Select>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Input label="N° Inventaire (auto si vide)" placeholder="Généré auto : SRM-info-xxxxx / SRM-mat-xxxxx" value={form.data.numero_inventaire} onChange={(e) => form.setData('numero_inventaire', e.target.value)} error={form.errors.numero_inventaire} required={Boolean(editing)} />
+                        <Input label="N° Inventaire" placeholder="Ex : SRM-info-12345" value={form.data.numero_inventaire} onChange={(e) => form.setData('numero_inventaire', e.target.value)} error={form.errors.numero_inventaire} required />
                         <Input label="N° Série" value={form.data.numero_serie} onChange={(e) => form.setData('numero_serie', e.target.value)} error={form.errors.numero_serie} required />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Select label="État" value={form.data.etat} onChange={(e) => form.setData('etat', e.target.value)}>
-                            <option value="bon">Bon état</option>
-                            <option value="moyen">État moyen</option>
-                            <option value="mauvais">Mauvais état</option>
-                        </Select>
                         <Select label="Statut" value={form.data.statut} onChange={(e) => form.setData('statut', e.target.value)}>
                             <option value="en_stock">En stock</option>
                             <option value="affecte">Affecté</option>
                             <option value="maintenance">En maintenance</option>
-                            <option value="reforme">Réformé</option>
-                        </Select>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Select label="Site" value={form.data.site_id} onChange={(e) => form.setData('site_id', e.target.value)}>
-                            <option value="">Aucun site</option>
-                            {sites.map((s) => <option key={s.id} value={s.id}>{s.nom_site}</option>)}
                         </Select>
                         <Input label="Emplacement (Bureau / Salle)" value={form.data.emplacement} onChange={(e) => form.setData('emplacement', e.target.value)} />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Select
+                            label="Province"
+                            value={form.data.province_id}
+                            onChange={(e) => form.setData((prev) => ({ ...prev, province_id: e.target.value, site_id: '' }))}
+                            required
+                        >
+                            <option value="">Sélectionner une province</option>
+                            {provinces.map((p) => <option key={p.id} value={p.id}>{p.nom_province}</option>)}
+                        </Select>
+                        <Select
+                            label="Site"
+                            value={form.data.site_id}
+                            onChange={(e) => form.setData('site_id', e.target.value)}
+                            disabled={!form.data.province_id}
+                            required
+                        >
+                            <option value="">
+                                {form.data.province_id ? 'Sélectionner un site' : "Choisissez d'abord une province"}
+                            </option>
+                            {availableSites.map((s) => <option key={s.id} value={s.id}>{s.nom_site}</option>)}
+                        </Select>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input label="Date d'acquisition" type="date" value={form.data.date_acquisition} onChange={(e) => form.setData('date_acquisition', e.target.value)} />

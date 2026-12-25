@@ -29,7 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $sqlState = $e->errorInfo[0] ?? $e->getCode();
             $message = match ((string) $sqlState) {
-                '23503' => "Impossible de supprimer ou modifier cet élément car il est lié à d'autres enregistrements.",
+                '23001', '23503' => "Impossible de supprimer ou modifier cet élément car il est lié à d'autres enregistrements.",
                 '23505' => 'Cette valeur existe déjà.',
                 '23502' => 'Un champ obligatoire est manquant.',
                 default => null,

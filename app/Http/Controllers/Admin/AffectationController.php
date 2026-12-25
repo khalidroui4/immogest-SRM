@@ -59,14 +59,25 @@ class AffectationController extends Controller
 
         $affectation->update(['statut' => 'valide']);
 
+        foreach ($affectation->details()->with('immobilisation.materiel')->get() as $detail) {
+            $materiel = $detail->immobilisation?->materiel;
+            if ($materiel && $materiel->quantite > 0) {
+                $materiel->decrement('quantite');
+            }
+        }
+
         return back()->with('success', 'Affectation créée avec succès.');
     }
 
     public function cloture(Affectation $affectation): RedirectResponse
     {
         if (!$affectation->cloture) {
-            foreach ($affectation->details as $detail) {
-                $detail->immobilisation?->update(['statut' => 'en_stock']);
+            foreach ($affectation->details()->with('immobilisation.materiel')->get() as $detail) {
+                $immo = $detail->immobilisation;
+                if ($immo) {
+                    $immo->update(['statut' => 'en_stock']);
+                    $immo->materiel?->increment('quantite');
+                }
             }
             $affectation->update([
                 'cloture' => true,
@@ -79,8 +90,14 @@ class AffectationController extends Controller
 
     public function destroy(Affectation $affectation): RedirectResponse
     {
-        foreach ($affectation->details as $detail) {
-            $detail->immobilisation?->update(['statut' => 'en_stock']);
+        if (!$affectation->cloture) {
+            foreach ($affectation->details()->with('immobilisation.materiel')->get() as $detail) {
+                $immo = $detail->immobilisation;
+                if ($immo) {
+                    $immo->update(['statut' => 'en_stock']);
+                    $immo->materiel?->increment('quantite');
+                }
+            }
         }
         $affectation->delete();
 

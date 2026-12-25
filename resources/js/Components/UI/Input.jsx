@@ -33,7 +33,7 @@ export default function Input({
                     id={id}
                     type={inputType}
                     required={required}
-                    className={`block w-full rounded-lg border bg-white py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 ${
+                    className={`block w-full rounded-lg border bg-white py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:outline-none focus:ring-2 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:cursor-not-allowed ${
                         Icon ? 'pl-10' : 'pl-3.5'
                     } ${showPasswordToggle ? 'pr-10' : 'pr-3.5'} ${
                         error

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Site extends Model
@@ -31,5 +32,10 @@ class Site extends Model
     public function immobilisations(): HasMany
     {
         return $this->hasMany(Immobilisation::class);
+    }
+
+    public function directions(): BelongsToMany
+    {
+        return $this->belongsToMany(Direction::class);
     }
 }

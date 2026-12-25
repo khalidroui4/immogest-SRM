@@ -56,6 +56,17 @@ export default function Affectations({ affectations, employees, availableAssets 
         responsable_repartition: '',
     });
 
+    const selectedEmployee = useMemo(
+        () => employees.find((emp) => String(emp.id) === String(form.data.employee_id)) || null,
+        [employees, form.data.employee_id]
+    );
+
+    const siteAvailableAssets = useMemo(() => {
+        if (!selectedEmployee) return [];
+        if (!selectedEmployee.site_id) return availableAssets;
+        return availableAssets.filter((asset) => String(asset.site_id) === String(selectedEmployee.site_id));
+    }, [availableAssets, selectedEmployee]);
+
     const toggleAsset = (id) => {
         const current = form.data.immobilisation_ids;
         if (current.includes(id)) {
@@ -107,9 +118,9 @@ export default function Affectations({ affectations, employees, availableAssets 
                 <Input label="Référence" placeholder="Ex : AFF-2026..." value={refFilter} onChange={(e) => setRefFilter(e.target.value)} required={false} />
                 <Input label="Bénéficiaire" placeholder="Nom ou prénom..." value={beneficiaireFilter} onChange={(e) => setBeneficiaireFilter(e.target.value)} required={false} />
                 <Input label="Affectateur" placeholder="Nom de l'affectateur..." value={affectateurFilter} onChange={(e) => setAffectateurFilter(e.target.value)} required={false} />
-                <Select label="Clôturé" value={clotureFilter} onChange={(e) => setClotureFilter(e.target.value)} required={false}>
+                <Select label="Status" value={clotureFilter} onChange={(e) => setClotureFilter(e.target.value)} required={false}>
                     <option value="">Tous</option>
-                    <option value="actif">Actif</option>
+                    <option value="actif">Affecté</option>
                     <option value="cloture">Clôturé</option>
                 </Select>
                 <Input label="Date d'affectation" type="date" value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} required={false} />
@@ -140,11 +151,11 @@ export default function Affectations({ affectations, employees, availableAssets 
                         { key: 'date_affectation', label: "Date d'affectation", render: (r) => r.date_affectation?.slice(0, 10) || '—' },
                         {
                             key: 'cloture',
-                            label: 'Clôturé',
+                            label: 'Status',
                             render: (r) => (
                                 <StatusBadge
-                                    status={r.cloture ? 'reforme' : 'valide'}
-                                    label={r.cloture ? 'Clôturé' : 'Actif'}
+                                    status={r.cloture ? 'reforme' : 'affecte'}
+                                    label={r.cloture ? 'Clôturé' : 'Affecté'}
                                 />
                             ),
                         },
@@ -211,7 +222,13 @@ export default function Affectations({ affectations, employees, availableAssets 
                         <Input label="Référence" value={form.data.reference_affectation} onChange={(e) => form.setData('reference_affectation', e.target.value)} error={form.errors.reference_affectation} required />
                         <Input label="Date d'affectation" type="date" value={form.data.date_affectation} onChange={(e) => form.setData('date_affectation', e.target.value)} required />
                     </div>
-                    <Select label="Employé bénéficiaire" value={form.data.employee_id} onChange={(e) => form.setData('employee_id', e.target.value)} error={form.errors.employee_id} required>
+                    <Select
+                        label="Employé bénéficiaire"
+                        value={form.data.employee_id}
+                        onChange={(e) => form.setData((prev) => ({ ...prev, employee_id: e.target.value, immobilisation_ids: [] }))}
+                        error={form.errors.employee_id}
+                        required
+                    >
                         <option value="">Sélectionner un employé</option>
                         {employees.map((emp) => (
                             <option key={emp.id} value={emp.id}>{emp.matricule} — {emp.nom} {emp.prenom}</option>
@@ -220,16 +237,18 @@ export default function Affectations({ affectations, employees, availableAssets 
 
                     <div className="space-y-1.5">
                         <label className="block text-sm font-medium text-slate-700">
-                            Immobilisations disponibles en stock ({availableAssets.length})
+                            Immobilisations disponibles en stock ({siteAvailableAssets.length})
                         </label>
                         {form.errors.immobilisation_ids && (
                             <p className="text-xs font-medium text-red-600">{form.errors.immobilisation_ids}</p>
                         )}
-                        <div className="max-h-40 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
-                            {availableAssets.length === 0 ? (
-                                <p className="p-3 text-xs text-slate-400">Aucune immobilisation en stock.</p>
+                        <div className={`max-h-40 overflow-y-auto border rounded-lg divide-y divide-slate-100 ${!selectedEmployee ? 'bg-slate-100 border-slate-200' : 'bg-white border-slate-200'}`}>
+                            {!selectedEmployee ? (
+                                <p className="p-3 text-xs text-slate-400">Choisissez d&apos;abord un employé.</p>
+                            ) : siteAvailableAssets.length === 0 ? (
+                                <p className="p-3 text-xs text-slate-400">Aucune immobilisation en stock dans ce site.</p>
                             ) : (
-                                availableAssets.map((asset) => (
+                                siteAvailableAssets.map((asset) => (
                                     <label key={asset.id} className="flex items-center gap-3 p-2.5 hover:bg-slate-50 cursor-pointer text-sm">
                                         <input
                                             type="checkbox"

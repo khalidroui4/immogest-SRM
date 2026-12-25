@@ -11,7 +11,16 @@ import Modal from '@/Components/UI/Modal';
 import DataTable from '@/Components/UI/DataTable';
 import FilterPanel from '@/Components/UI/FilterPanel';
 
-export default function Personnel({ employees, directions, fonctions, sites }) {
+export default function Personnel({
+    employees,
+    directions = [],
+    departements = [],
+    divisions = [],
+    services = [],
+    fonctions = [],
+    provinces = [],
+    sites = [],
+}) {
     const { flash } = usePage().props;
     const [matriculeFilter, setMatriculeFilter] = useState('');
     const [nomFilter, setNomFilter] = useState('');
@@ -48,12 +57,43 @@ export default function Personnel({ employees, directions, fonctions, sites }) {
         matricule: '',
         nom_complet: '',
         direction_id: '',
+        departement_id: '',
+        division_id: '',
+        service_id: '',
         fonction_id: '',
+        province_id: '',
         site_id: '',
         email: '',
         telephone: '',
         statut: 'actif',
     });
+
+    const availableDepartements = useMemo(() => {
+        if (!form.data.direction_id) return [];
+        return departements.filter((d) => String(d.direction_id) === String(form.data.direction_id));
+    }, [departements, form.data.direction_id]);
+
+    const availableDivisions = useMemo(() => {
+        if (!form.data.departement_id) return [];
+        return divisions.filter((d) => String(d.departement_id) === String(form.data.departement_id));
+    }, [divisions, form.data.departement_id]);
+
+    const availableServices = useMemo(() => {
+        if (!form.data.division_id) return [];
+        return services.filter((s) => String(s.division_id) === String(form.data.division_id));
+    }, [services, form.data.division_id]);
+
+    const availableSites = useMemo(() => {
+        if (!form.data.province_id) return [];
+        return sites.filter((s) => String(s.province_id) === String(form.data.province_id));
+    }, [sites, form.data.province_id]);
+
+    const availableDirections = useMemo(() => {
+        if (!form.data.site_id) return [];
+        return directions.filter((d) =>
+            d.sites?.some((s) => String(s.id) === String(form.data.site_id))
+        );
+    }, [directions, form.data.site_id]);
 
     const handleSearch = (e) => {
         const val = e.target.value;
@@ -74,7 +114,11 @@ export default function Personnel({ employees, directions, fonctions, sites }) {
             matricule: emp.matricule,
             nom_complet: `${emp.nom || ''} ${emp.prenom || ''}`.trim(),
             direction_id: emp.direction_id || '',
+            departement_id: emp.departement_id || '',
+            division_id: emp.division_id || '',
+            service_id: emp.service_id || '',
             fonction_id: emp.fonction_id || '',
+            province_id: emp.province_id || emp.site?.province_id || '',
             site_id: emp.site_id || '',
             email: emp.email || '',
             telephone: emp.telephone || '',
@@ -142,7 +186,6 @@ export default function Personnel({ employees, directions, fonctions, sites }) {
                         { key: 'service', label: 'Service', render: (r) => r.service?.nom_service || '—' },
                         { key: 'province', label: 'Province', render: (r) => r.province?.nom_province || '—' },
                         { key: 'site', label: 'Site', render: (r) => r.site?.nom_site || '—' },
-                        { key: 'statut', label: 'Statut', render: (r) => r.statut || '—' },
                         {
                             key: 'actions',
                             label: 'Actions',
@@ -170,28 +213,93 @@ export default function Personnel({ employees, directions, fonctions, sites }) {
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input label="Matricule" value={form.data.matricule} onChange={(e) => form.setData('matricule', e.target.value)} error={form.errors.matricule} required />
-                        <Select label="Statut" value={form.data.statut} onChange={(e) => form.setData('statut', e.target.value)}>
-                            <option value="actif">Actif</option>
-                            <option value="inactif">Inactif</option>
-                        </Select>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Input label="Nom et prénom" value={form.data.nom_complet} onChange={(e) => form.setData('nom_complet', e.target.value)} error={form.errors.nom_complet} required />
                     </div>
-                    <Select label="Direction" value={form.data.direction_id} onChange={(e) => form.setData('direction_id', e.target.value)}>
-                        <option value="">Aucune direction</option>
-                        {directions.map((d) => <option key={d.id} value={d.id}>{d.nom_direction}</option>)}
-                    </Select>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <Select label="Fonction" value={form.data.fonction_id} onChange={(e) => form.setData('fonction_id', e.target.value)}>
-                            <option value="">Aucune fonction</option>
-                            {fonctions.map((f) => <option key={f.id} value={f.id}>{f.nom_fonction}</option>)}
+                        <Select
+                            label="Province"
+                            value={form.data.province_id}
+                            onChange={(e) => form.setData((prev) => ({
+                                ...prev,
+                                province_id: e.target.value,
+                                site_id: '',
+                                direction_id: '',
+                                departement_id: '',
+                                division_id: '',
+                                service_id: '',
+                            }))}
+                        >
+                            <option value="">Sélectionner une province</option>
+                            {provinces.map((p) => <option key={p.id} value={p.id}>{p.nom_province}</option>)}
                         </Select>
-                        <Select label="Site" value={form.data.site_id} onChange={(e) => form.setData('site_id', e.target.value)}>
-                            <option value="">Aucun site</option>
-                            {sites.map((s) => <option key={s.id} value={s.id}>{s.nom_site}</option>)}
+                        <Select
+                            label="Site"
+                            value={form.data.site_id}
+                            onChange={(e) => form.setData((prev) => ({
+                                ...prev,
+                                site_id: e.target.value,
+                                direction_id: '',
+                                departement_id: '',
+                                division_id: '',
+                                service_id: '',
+                            }))}
+                            disabled={!form.data.province_id}
+                        >
+                            <option value="">
+                                {form.data.province_id ? 'Sélectionner un site' : "Choisissez d'abord une province"}
+                            </option>
+                            {availableSites.map((s) => <option key={s.id} value={s.id}>{s.nom_site}</option>)}
                         </Select>
                     </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Select
+                            label="Direction"
+                            value={form.data.direction_id}
+                            onChange={(e) => form.setData((prev) => ({
+                                ...prev,
+                                direction_id: e.target.value,
+                                departement_id: '',
+                                division_id: '',
+                                service_id: '',
+                            }))}
+                            disabled={!form.data.site_id}
+                        >
+                            <option value="">
+                                {form.data.site_id ? 'Sélectionner une direction' : "Choisissez d'abord un site"}
+                            </option>
+                            {availableDirections.map((d) => <option key={d.id} value={d.id}>{d.nom_direction}</option>)}
+                        </Select>
+                        <Select
+                            label="Département"
+                            value={form.data.departement_id}
+                            onChange={(e) => form.setData('departement_id', e.target.value)}
+                        >
+                            <option value="">Sélectionner un département</option>
+                            {departements.map((d) => <option key={d.id} value={d.id}>{d.nom_departement}</option>)}
+                        </Select>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Select
+                            label="Division"
+                            value={form.data.division_id}
+                            onChange={(e) => form.setData('division_id', e.target.value)}
+                        >
+                            <option value="">Sélectionner une division</option>
+                            {divisions.map((d) => <option key={d.id} value={d.id}>{d.nom_division}</option>)}
+                        </Select>
+                        <Select
+                            label="Service"
+                            value={form.data.service_id}
+                            onChange={(e) => form.setData('service_id', e.target.value)}
+                        >
+                            <option value="">Sélectionner un service</option>
+                            {services.map((s) => <option key={s.id} value={s.id}>{s.nom_service}</option>)}
+                        </Select>
+                    </div>
+                    <Select label="Fonction" value={form.data.fonction_id} onChange={(e) => form.setData('fonction_id', e.target.value)}>
+                        <option value="">Sélectionner une fonction</option>
+                        {fonctions.map((f) => <option key={f.id} value={f.id}>{f.nom_fonction}</option>)}
+                    </Select>
                     <div className="flex justify-end gap-2 pt-2">
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>Annuler</Button>
                         <Button type="submit" loading={form.processing}>Enregistrer</Button>

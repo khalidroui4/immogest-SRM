@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Immobilisation;
 use App\Models\Materiel;
+use App\Models\Province;
 use App\Models\Site;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class ImmobilisationController extends Controller
             'immobilisations' => $query->latest()->get(),
             'materiels' => Materiel::with(['family', 'marque'])->orderBy('designation')->get(),
             'sites' => Site::orderBy('nom_site')->get(),
+            'provinces' => Province::orderBy('nom_province')->get(),
             'filters' => ['search' => $search],
         ]);
     }
@@ -46,27 +48,16 @@ class ImmobilisationController extends Controller
     {
         $data = $request->validate([
             'materiel_id' => ['required', 'exists:materiels,id'],
-            'numero_inventaire' => ['nullable', 'string', 'max:100', 'unique:immobilisations,numero_inventaire'],
+            'numero_inventaire' => ['required', 'string', 'max:100', 'unique:immobilisations,numero_inventaire'],
             'numero_serie' => ['required', 'string', 'max:100'],
             'date_acquisition' => ['nullable', 'date'],
             'valeur_acquisition' => ['nullable', 'numeric', 'min:0'],
-            'etat' => ['required', 'in:bon,moyen,mauvais'],
             'statut' => ['required', 'in:en_stock,affecte,maintenance,reforme'],
             'site_id' => ['nullable', 'exists:sites,id'],
             'emplacement' => ['nullable', 'string', 'max:255'],
         ]);
 
-        if (empty($data['numero_inventaire'])) {
-            $materiel = Materiel::with('family')->findOrFail($data['materiel_id']);
-            $familyName = mb_strtolower($materiel->family->nom_famille ?? '');
-            $prefix = str_contains($familyName, 'informatique') ? 'SRM-info-' : 'SRM-mat-';
-
-            do {
-                $candidate = $prefix . random_int(10000, 99999);
-            } while (Immobilisation::where('numero_inventaire', $candidate)->exists());
-
-            $data['numero_inventaire'] = $candidate;
-        }
+        $data['etat'] = 'bon';
 
         Immobilisation::create($data);
 
@@ -81,7 +72,6 @@ class ImmobilisationController extends Controller
             'numero_serie' => ['required', 'string', 'max:100'],
             'date_acquisition' => ['nullable', 'date'],
             'valeur_acquisition' => ['nullable', 'numeric', 'min:0'],
-            'etat' => ['required', 'in:bon,moyen,mauvais'],
             'statut' => ['required', 'in:en_stock,affecte,maintenance,reforme'],
             'site_id' => ['nullable', 'exists:sites,id'],
             'emplacement' => ['nullable', 'string', 'max:255'],

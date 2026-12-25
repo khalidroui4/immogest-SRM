@@ -104,6 +104,7 @@ Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/personnel/{employee}', [EmployeeController::class, 'show'])->name('personnel.show');
     Route::post('/personnel', [EmployeeController::class, 'store'])->name('personnel.store');
     Route::put('/personnel/{employee}', [EmployeeController::class, 'update'])->name('personnel.update');
+    Route::post('/personnel/{employee}/toggle-statut', [EmployeeController::class, 'toggleStatut'])->name('personnel.toggle-statut');
     Route::delete('/personnel/{employee}', [EmployeeController::class, 'destroy'])->name('personnel.destroy');
 
     // 7. Profil

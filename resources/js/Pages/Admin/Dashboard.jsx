@@ -15,12 +15,19 @@ export default function Dashboard({ stats = {} }) {
                 </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
                 <Link href="/admin/familles" className="block transition-transform hover:-translate-y-0.5">
                     <StatCard
                         title="Nombre de matériel en stock"
                         value={(stats.stockMateriels ?? 0).toLocaleString('fr-FR')}
                         color="blue"
+                    />
+                </Link>
+                <Link href="/admin/immobilisations" className="block transition-transform hover:-translate-y-0.5">
+                    <StatCard
+                        title="Immobilisations en stock"
+                        value={(stats.stockImmobilisations ?? 0).toLocaleString('fr-FR')}
+                        color="green"
                     />
                 </Link>
                 <Link href="/admin/affectations" className="block transition-transform hover:-translate-y-0.5">
