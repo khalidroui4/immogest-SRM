@@ -7,6 +7,7 @@ import {
     Package,
     UserCheck,
     MapPin,
+    Building2,
     Users,
     User,
     LogOut,
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
     { name: 'Gestion des affectations', href: '/admin/affectations', icon: UserCheck },
     { name: 'Gestion du personnel', href: '/admin/personnel', icon: Users },
     { name: 'Gestion des emplacements', href: '/admin/emplacements', icon: MapPin },
+    { name: 'Organisation', href: '/admin/organisation', icon: Building2 },
     { name: 'Profil', href: '/admin/profil', icon: User },
 ];
 

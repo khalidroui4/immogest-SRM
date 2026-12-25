@@ -39,6 +39,10 @@ class EmplacementController extends Controller
 
     public function destroy(Site $site): RedirectResponse
     {
+        if ($site->employees()->exists() || $site->immobilisations()->exists()) {
+            return back()->with('error', 'Ce site est utilisé par des employés ou des immobilisations.');
+        }
+
         $site->delete();
 
         return back()->with('success', 'Site supprimé.');

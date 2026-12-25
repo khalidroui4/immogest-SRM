@@ -11,6 +11,11 @@ use Illuminate\Database\Seeder;
 
 class OrganisationSeeder extends Seeder
 {
+    /**
+     * This is provisional reference data, not an authoritative SRM organization chart.
+     * Existing child rows whose parent conflicts with this mapping are reported and
+     * left untouched so an operator can review and correct them deliberately.
+     */
     public function run(): void
     {
         // 1. Directions
@@ -160,7 +165,7 @@ class OrganisationSeeder extends Seeder
             'Direction Provinciale Tiznit' => $territorialDeps,
         ];
 
-        $firstDepartement = null;
+        $departementMap = [];
         foreach ($departementsByDirection as $dirName => $deps) {
             $dir = $directionMap[$dirName];
             foreach ($deps as $depName) {
@@ -168,68 +173,111 @@ class OrganisationSeeder extends Seeder
                     'nom_departement' => $depName,
                     'direction_id' => $dir->id,
                 ]);
-                $firstDepartement ??= $dep;
+                $departementMap[$dirName][$depName] = $dep;
             }
         }
 
-        // 3. Divisions
-        $divisions = [
-            'Division Comptabilité', 'Division Finance', 'Division Trésorerie', 'Division Contrôle de Gestion',
-            'Division Gestion Administrative du Personnel', 'Division Développement RH', 'Division Recrutement',
-            'Division Formation', 'Division Gestion des Carrières', 'Division Achats', 'Division Moyens Généraux',
-            'Division Logistique', 'Division Gestion des Stocks', 'Division Développement et Digitalisation',
-            'Division Systèmes d’Information', 'Division Infrastructure et Réseaux', 'Division Support Informatique',
-            'Division Développement Informatique', 'Division Sécurité Informatique', 'Division Gestion du Patrimoine',
-            'Division Études et Planification', 'Division Travaux', 'Division Suivi des Projets',
-            'Division Commerciale', 'Division Grands Comptes', 'Division Clients Particuliers',
-            'Division Comptage et Fraudes', 'Division Développement Commercial', 'Division Affaires Juridiques',
-            'Division Assurances', 'Division Contentieux', 'Division Contrôle Interne', 'Division Gestion des Risques',
-            'Division Qualité', 'Division Normalisation', 'Division Performance Technique',
-            'Division Exploitation Eau Potable', 'Division Exploitation Électricité', 'Division Exploitation Assainissement',
-            'Division Maintenance', 'Division Gestion des Réseaux', 'Division Production et Distribution',
-            'Division Stations d’Épuration', 'Division Études et Travaux Eau Potable',
-            'Division Études et Travaux Électricité', 'Division Études et Travaux Assainissement',
+        // 3–4. Explicit provisional mappings: direction => department => division => services.
+        $org = [
+            'Direction Administrative et Financière' => [
+                'Département Comptabilité' => ['Division Comptabilité' => ['Service Comptabilité Générale', 'Service Comptabilité Analytique']],
+                'Département Finance et Trésorerie' => ['Division Finance' => ['Service Administration et Finances'], 'Division Trésorerie' => ['Service Trésorerie', 'Service Budget']],
+                'Département Contrôle de Gestion' => ['Division Contrôle de Gestion' => ['Service Contrôle de Gestion']],
+            ],
+            'Direction du Capital Humain' => [
+                'Département Gestion Administrative du Personnel' => ['Division Gestion Administrative du Personnel' => ['Service Gestion Administrative du Personnel', 'Service Paie']],
+                'Département Développement des Ressources Humaines' => ['Division Développement RH' => ['Service Développement des Compétences']],
+                'Département Recrutement' => ['Division Recrutement' => ['Service Recrutement']],
+                'Département Formation' => ['Division Formation' => ['Service Formation']],
+                'Département Gestion des Carrières' => ['Division Gestion des Carrières' => ['Service Gestion des Carrières']],
+            ],
+            'Direction des Achats, Moyens Généraux et Logistique' => [
+                'Département Achats' => ['Division Achats' => ['Service Achats', 'Service Approvisionnement']],
+                'Département Moyens Généraux' => ['Division Moyens Généraux' => ['Service Moyens Généraux', 'Service Parc Automobile']],
+                'Département Logistique' => ['Division Logistique' => ['Service Logistique']],
+                'Département Gestion des Stocks' => ['Division Gestion des Stocks' => ['Service Gestion des Stocks', 'Service Magasin']],
+            ],
+            'Direction de la Transformation Digitale et des Systèmes d’Information' => [
+                'Département Systèmes d’Information' => ['Division Systèmes d’Information' => ['Service Gestion des Applications']],
+                'Département Développement Informatique' => ['Division Développement Informatique' => ['Service Développement Informatique', 'Service Administration des Bases de Données']],
+                'Département Infrastructure et Réseaux' => ['Division Infrastructure et Réseaux' => ['Service Infrastructure et Réseaux']],
+                'Département Support Informatique' => ['Division Support Informatique' => ['Service Maintenance Informatique', 'Service Support Informatique']],
+                'Département Transformation Digitale' => ['Division Développement et Digitalisation' => ['Service Transformation Digitale']],
+                'Département Sécurité des Systèmes d’Information' => ['Division Sécurité Informatique' => ['Service Sécurité Informatique']],
+            ],
+            'Direction des Investissements' => [
+                'Département Études et Planification' => ['Division Études et Planification' => ['Service Études Techniques', 'Service Planification']],
+                'Département Travaux d’Investissement' => ['Division Travaux' => ['Service Suivi des Travaux']],
+                'Département Gestion du Patrimoine' => ['Division Gestion du Patrimoine' => ['Service Gestion du Patrimoine', 'Service Gestion des Immobilisations']],
+                'Département Suivi des Projets' => ['Division Suivi des Projets' => ['Service Gestion des Projets']],
+            ],
+            'Direction Clientèle' => [
+                'Département Commercial' => ['Division Commerciale' => ['Service Gestion des Clients', 'Service Relation Clientèle']],
+                'Département Grands Comptes' => ['Division Grands Comptes' => ['Service Grands Comptes']],
+                'Département Clients Particuliers' => ['Division Clients Particuliers' => ['Service Clients Particuliers']],
+                'Département Comptage et Fraudes' => ['Division Comptage et Fraudes' => ['Service Comptage', 'Service Lutte contre la Fraude']],
+                'Département Développement Commercial' => ['Division Développement Commercial' => []],
+            ],
+            'Direction Juridique et Assurances' => [
+                'Département Affaires Juridiques' => ['Division Affaires Juridiques' => ['Service Affaires Juridiques']],
+                'Département Contentieux' => ['Division Contentieux' => ['Service Contentieux']],
+                'Département Assurances' => ['Division Assurances' => ['Service Assurances']],
+            ],
+            'Direction du Contrôle Permanent' => [
+                'Département Contrôle Interne' => ['Division Contrôle Interne' => ['Service Contrôle Interne', 'Service Audit']],
+                'Département Gestion des Risques' => ['Division Gestion des Risques' => []],
+            ],
+            'Direction de la Normalisation, Qualité et Performance Technique' => [
+                'Département Qualité' => ['Division Qualité' => ['Service Qualité']],
+                'Département Normalisation' => ['Division Normalisation' => ['Service Normalisation']],
+                'Département Performance Technique' => ['Division Performance Technique' => ['Service Performance']],
+            ],
+            'Direction de l’Exploitation Eau Potable' => [
+                'Département Exploitation Eau Potable' => ['Division Exploitation Eau Potable' => ['Service Exploitation Eau Potable']],
+                'Département Gestion des Réseaux' => ['Division Gestion des Réseaux' => ['Service Maintenance des Réseaux']],
+                'Département Maintenance' => ['Division Maintenance' => ['Service Maintenance des Équipements']],
+                'Département Production et Distribution' => ['Division Production et Distribution' => ['Service Production d’Eau', 'Service Distribution d’Eau', 'Service Stations de Pompage']],
+            ],
+            'Direction de l’Exploitation Électricité' => [
+                'Département Gestion des Réseaux Électriques' => ['Division Exploitation Électricité' => ['Service Exploitation Électricité', 'Service Réseaux Électriques', 'Service Postes Électriques']],
+            ],
+            'Direction de l’Exploitation Assainissement Liquide' => [
+                'Département Exploitation Assainissement' => ['Division Exploitation Assainissement' => ['Service Exploitation Assainissement', 'Service Sécurité et Environnement']],
+                'Département Stations d’Épuration' => ['Division Stations d’Épuration' => ['Service Stations d’Épuration']],
+            ],
+            'Direction Préfectorale Agadir Ida-Outanane' => [
+                'Département Études et Travaux' => ['Division Études et Travaux Eau Potable' => ['Service Exploitation Territoriale'], 'Division Études et Travaux Électricité' => [], 'Division Études et Travaux Assainissement' => []],
+            ],
         ];
 
-        $firstDivision = null;
-        foreach ($divisions as $divName) {
-            $div = Division::firstOrCreate([
-                'nom_division' => $divName,
-            ], [
-                'departement_id' => $firstDepartement->id,
-            ]);
-            $firstDivision ??= $div;
-        }
-
-        // 4. Services
-        $services = [
-            'Service Comptabilité Générale', 'Service Comptabilité Analytique', 'Service Trésorerie', 'Service Budget',
-            'Service Contrôle de Gestion', 'Service Gestion Administrative du Personnel', 'Service Paie',
-            'Service Recrutement', 'Service Formation', 'Service Développement des Compétences',
-            'Service Gestion des Carrières', 'Service Achats', 'Service Approvisionnement', 'Service Gestion des Stocks',
-            'Service Magasin', 'Service Gestion des Immobilisations', 'Service Moyens Généraux', 'Service Parc Automobile',
-            'Service Logistique', 'Service Maintenance Informatique', 'Service Support Informatique',
-            'Service Développement Informatique', 'Service Administration des Bases de Données',
-            'Service Infrastructure et Réseaux', 'Service Sécurité Informatique', 'Service Gestion des Applications',
-            'Service Transformation Digitale', 'Service Gestion du Patrimoine', 'Service Études Techniques',
-            'Service Planification', 'Service Suivi des Travaux', 'Service Gestion des Projets',
-            'Service Gestion des Clients', 'Service Relation Clientèle', 'Service Grands Comptes',
-            'Service Clients Particuliers', 'Service Comptage', 'Service Lutte contre la Fraude',
-            'Service Affaires Juridiques', 'Service Contentieux', 'Service Assurances', 'Service Contrôle Interne',
-            'Service Audit', 'Service Qualité', 'Service Normalisation', 'Service Performance',
-            'Service Exploitation Eau Potable', 'Service Exploitation Électricité', 'Service Exploitation Assainissement',
-            'Service Maintenance des Réseaux', 'Service Maintenance des Équipements', 'Service Production d’Eau',
-            'Service Distribution d’Eau', 'Service Réseaux Électriques', 'Service Postes Électriques',
-            'Service Stations de Pompage', 'Service Stations d’Épuration', 'Service Sécurité et Environnement',
-            'Service Administration et Finances', 'Service Exploitation Territoriale',
-        ];
-
-        foreach ($services as $srvName) {
-            Service::firstOrCreate([
-                'nom_service' => $srvName,
-            ], [
-                'division_id' => $firstDivision->id,
-            ]);
+        foreach ($org as $directionName => $departments) {
+            foreach ($departments as $departmentName => $divisionDefinitions) {
+                $parent = $departementMap[$directionName][$departmentName] ?? null;
+                if (!$parent) {
+                    $this->command?->warn("Département parent absent dans le mapping provisoire : {$directionName} / {$departmentName}");
+                    continue;
+                }
+                foreach ($divisionDefinitions as $divisionName => $serviceNames) {
+                    $existing = Division::where('nom_division', $divisionName)->get();
+                    $division = $existing->firstWhere('departement_id', $parent->id);
+                    if (!$division && $existing->isNotEmpty()) {
+                        $parents = $existing->pluck('departement_id')->implode(', ');
+                        $this->command?->warn("Division '{$divisionName}' conservée sans modification (parent(s) existant(s): {$parents}; parent attendu: {$parent->id}). Vérifier le mapping avant correction.");
+                        continue;
+                    }
+                    $division ??= Division::create(['nom_division' => $divisionName, 'departement_id' => $parent->id]);
+                    foreach ($serviceNames as $serviceName) {
+                        $existingServices = Service::where('nom_service', $serviceName)->get();
+                        $service = $existingServices->firstWhere('division_id', $division->id);
+                        if (!$service && $existingServices->isNotEmpty()) {
+                            $parents = $existingServices->pluck('division_id')->implode(', ');
+                            $this->command?->warn("Service '{$serviceName}' conservé sans modification (parent(s) existant(s): {$parents}; parent attendu: {$division->id}). Vérifier le mapping avant correction.");
+                            continue;
+                        }
+                        $service ??= Service::create(['nom_service' => $serviceName, 'division_id' => $division->id]);
+                    }
+                }
+            }
         }
 
         // 5. Fonctions

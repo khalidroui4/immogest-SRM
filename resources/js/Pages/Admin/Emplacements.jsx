@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { ArrowLeft, ChevronRight, MapPin } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import Card from '@/Components/UI/Card';
 import DataTable from '@/Components/UI/DataTable';
 
 export default function Emplacements({ provinces = [], sites = [] }) {
+    const { flash } = usePage().props;
     const [selectedProvince, setSelectedProvince] = useState(null);
 
     const provinceRows = useMemo(() => {
@@ -31,6 +32,9 @@ export default function Emplacements({ provinces = [], sites = [] }) {
     return (
         <AdminLayout>
             <Head title="Gestion des emplacements" />
+
+            {flash?.success && <div className="mb-4 rounded-lg border border-[#57B24A]/30 bg-[#57B24A]/10 px-4 py-3 text-sm text-[#3d8a32]">{flash.success}</div>}
+            {flash?.error && <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{flash.error}</div>}
 
             <div className="mb-6 flex items-center justify-between">
                 <div>

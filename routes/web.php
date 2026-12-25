@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EmplacementController;
 use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\ImmobilisationController;
+use App\Http\Controllers\Admin\OrganisationController;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -63,6 +64,29 @@ Route::post('/logout', function (Request $request) {
 // Super Admin Routes (7 requested modules)
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/organisation', [OrganisationController::class, 'index'])->name('organisation');
+    Route::post('/organisation/directions', [OrganisationController::class, 'storeDirection'])->name('organisation.directions.store');
+    Route::put('/organisation/directions/{direction}', [OrganisationController::class, 'updateDirection'])->name('organisation.directions.update');
+    Route::delete('/organisation/directions/{direction}', [OrganisationController::class, 'destroyDirection'])->name('organisation.directions.destroy');
+    Route::post('/organisation/departements', [OrganisationController::class, 'storeDepartement'])->name('organisation.departements.store');
+    Route::put('/organisation/departements/{departement}', [OrganisationController::class, 'updateDepartement'])->name('organisation.departements.update');
+    Route::delete('/organisation/departements/{departement}', [OrganisationController::class, 'destroyDepartement'])->name('organisation.departements.destroy');
+    Route::post('/organisation/divisions', [OrganisationController::class, 'storeDivision'])->name('organisation.divisions.store');
+    Route::put('/organisation/divisions/{division}', [OrganisationController::class, 'updateDivision'])->name('organisation.divisions.update');
+    Route::delete('/organisation/divisions/{division}', [OrganisationController::class, 'destroyDivision'])->name('organisation.divisions.destroy');
+    Route::post('/organisation/services', [OrganisationController::class, 'storeService'])->name('organisation.services.store');
+    Route::put('/organisation/services/{service}', [OrganisationController::class, 'updateService'])->name('organisation.services.update');
+    Route::delete('/organisation/services/{service}', [OrganisationController::class, 'destroyService'])->name('organisation.services.destroy');
+    Route::post('/organisation/fonctions', [OrganisationController::class, 'storeFonction'])->name('organisation.fonctions.store');
+    Route::put('/organisation/fonctions/{fonction}', [OrganisationController::class, 'updateFonction'])->name('organisation.fonctions.update');
+    Route::delete('/organisation/fonctions/{fonction}', [OrganisationController::class, 'destroyFonction'])->name('organisation.fonctions.destroy');
+    Route::post('/organisation/provinces', [OrganisationController::class, 'storeProvince'])->name('organisation.provinces.store');
+    Route::put('/organisation/provinces/{province}', [OrganisationController::class, 'updateProvince'])->name('organisation.provinces.update');
+    Route::delete('/organisation/provinces/{province}', [OrganisationController::class, 'destroyProvince'])->name('organisation.provinces.destroy');
+    Route::post('/organisation/sites', [OrganisationController::class, 'storeSite'])->name('organisation.sites.store');
+    Route::put('/organisation/sites/{site}', [OrganisationController::class, 'updateSite'])->name('organisation.sites.update');
+    Route::delete('/organisation/sites/{site}', [OrganisationController::class, 'destroySite'])->name('organisation.sites.destroy');
 
     // 2. Gestion des familles
     Route::get('/familles', [CatalogController::class, 'index'])->name('familles');
