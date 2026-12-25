@@ -25,22 +25,21 @@ class EmployeeHierarchyTest extends TestCase
         $hierarchy = $this->hierarchy();
 
         $payload = [
-            'matricule' => 'EMP-001', 'nom' => 'El Amrani', 'prenom' => 'Sara',
+            'matricule' => 'EMP-001', 'nom_complet' => 'Sara El Amrani',
             'province_id' => $hierarchy['province']->id, 'site_id' => $hierarchy['site']->id,
             'direction_id' => $hierarchy['direction']->id, 'departement_id' => $hierarchy['departement']->id,
             'division_id' => $hierarchy['division']->id, 'service_id' => $hierarchy['service']->id,
-            'fonction_id' => $hierarchy['fonction']->id, 'email' => 'sara@example.test', 'telephone' => '0600000000',
+            'fonction_id' => $hierarchy['fonction']->id,
         ];
 
         $this->post('/admin/personnel', $payload)->assertSessionHasNoErrors();
         $employee = Employee::where('matricule', 'EMP-001')->firstOrFail();
-        $this->assertSame('El Amrani', $employee->nom);
-        $this->assertSame('Sara', $employee->prenom);
+        $this->assertSame('Sara El Amrani', $employee->nom_complet);
 
-        $payload['prenom'] = 'Salma';
+        $payload['nom_complet'] = 'Salma El Amrani';
         $payload['matricule'] = 'EMP-001';
         $this->put("/admin/personnel/{$employee->id}", $payload)->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('employees', ['id' => $employee->id, 'prenom' => 'Salma']);
+        $this->assertDatabaseHas('employees', ['id' => $employee->id, 'nom_complet' => 'Salma El Amrani']);
     }
 
     public function test_employee_creation_rejects_each_invalid_parent_child_pair(): void
@@ -56,7 +55,7 @@ class EmployeeHierarchyTest extends TestCase
         $otherService = Service::create(['nom_service' => 'Service étranger', 'division_id' => $otherDivision->id]);
 
         $base = [
-            'matricule' => 'EMP-INVALID', 'nom' => 'Test', 'prenom' => 'Personne',
+            'matricule' => 'EMP-INVALID', 'nom_complet' => 'Test Personne',
             'province_id' => $hierarchy['province']->id, 'site_id' => $hierarchy['site']->id,
             'direction_id' => $hierarchy['direction']->id, 'departement_id' => $hierarchy['departement']->id,
             'division_id' => $hierarchy['division']->id, 'service_id' => $hierarchy['service']->id,
@@ -79,19 +78,30 @@ class EmployeeHierarchyTest extends TestCase
         }
     }
 
+    public function test_employee_full_name_is_unique_without_splitting_or_case_variants(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Employee::create(['matricule' => 'EMP-NAME-1', 'nom_complet' => 'Sara El Amrani', 'statut' => 'actif']);
+
+        $this->post('/admin/personnel', [
+            'matricule' => 'EMP-NAME-2',
+            'nom_complet' => 'sara el amrani',
+        ])->assertSessionHasErrors('nom_complet');
+    }
+
     public function test_personnel_filters_combine_on_the_server_and_keep_name_search_portable(): void
     {
         $this->actingAs(User::factory()->create());
         $hierarchy = $this->hierarchy();
         $employee = Employee::create([
-            'matricule' => 'EMP-FILTER-1', 'nom' => 'Ada', 'prenom' => 'Lovelace',
+            'matricule' => 'EMP-FILTER-1', 'nom_complet' => 'Ada Lovelace',
             'direction_id' => $hierarchy['direction']->id, 'departement_id' => $hierarchy['departement']->id,
             'division_id' => $hierarchy['division']->id, 'service_id' => $hierarchy['service']->id,
             'province_id' => $hierarchy['province']->id, 'site_id' => $hierarchy['site']->id,
             'fonction_id' => $hierarchy['fonction']->id, 'statut' => 'actif',
         ]);
         Employee::create([
-            'matricule' => 'EMP-FILTER-2', 'nom' => 'Ada', 'prenom' => 'Byron',
+            'matricule' => 'EMP-FILTER-2', 'nom_complet' => 'Ada Byron',
             'direction_id' => $hierarchy['direction']->id, 'departement_id' => $hierarchy['departement']->id,
             'division_id' => $hierarchy['division']->id, 'service_id' => $hierarchy['service']->id,
             'province_id' => $hierarchy['province']->id, 'site_id' => $hierarchy['site']->id,
@@ -99,7 +109,7 @@ class EmployeeHierarchyTest extends TestCase
         ]);
 
         $this->get('/admin/personnel?'.http_build_query([
-            'matricule' => 'FILTER-1', 'nom' => 'ada love', 'fonction_id' => $hierarchy['fonction']->id,
+            'matricule' => 'FILTER-1', 'nom_complet' => 'ada love', 'fonction_id' => $hierarchy['fonction']->id,
             'direction_id' => $hierarchy['direction']->id, 'departement_id' => $hierarchy['departement']->id,
             'division_id' => $hierarchy['division']->id, 'service_id' => $hierarchy['service']->id,
             'province_id' => $hierarchy['province']->id, 'site_id' => $hierarchy['site']->id,
@@ -108,7 +118,7 @@ class EmployeeHierarchyTest extends TestCase
             ->where('employees.total', 1)
             ->where('employees.data.0.id', $employee->id)
             ->where('filters.matricule', 'FILTER-1')
-            ->where('filters.nom', 'ada love'));
+            ->where('filters.nom_complet', 'ada love'));
     }
 
     private function hierarchy(): array

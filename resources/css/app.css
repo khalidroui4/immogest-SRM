@@ -7,3 +7,30 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+.table-content-scrollbar-hidden {
+    scrollbar-width: none;
+}
+
+.table-content-scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+}
+
+.table-top-scrollbar {
+    height: 17px;
+    scrollbar-color: #929292 #f1f5f9;
+    scrollbar-width: thin;
+}
+
+.table-top-scrollbar::-webkit-scrollbar {
+    height: 12px;
+}
+
+.table-top-scrollbar::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+.table-top-scrollbar::-webkit-scrollbar-thumb {
+    background: #929292;
+    border-radius: 9999px;
+}

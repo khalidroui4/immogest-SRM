@@ -8,8 +8,7 @@ class ExEmployee extends Model
 {
     protected $fillable = [
         'matricule',
-        'nom',
-        'prenom',
+        'nom_complet',
         'direction',
         'departement',
         'division',
@@ -17,8 +16,6 @@ class ExEmployee extends Model
         'fonction',
         'province',
         'site',
-        'email',
-        'telephone',
         'statut',
         'archived_at',
     ];

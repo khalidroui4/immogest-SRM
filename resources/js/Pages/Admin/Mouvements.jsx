@@ -55,8 +55,8 @@ export default function Mouvements({ mouvements, immobilisations, employees, sit
                     columns={[
                         { key: 'immobilisation', label: 'Immobilisation', render: (r) => <span className="font-mono text-xs font-semibold text-[#11508F]">{r.immobilisation?.numero_inventaire}</span> },
                         { key: 'type_mouvement', label: 'Type', render: (r) => <StatusBadge status={r.type_mouvement === 'restitution' ? 'restitue' : 'transfere'} label={r.type_mouvement} /> },
-                        { key: 'from', label: 'Origine', render: (r) => r.from_employee ? `${r.from_employee.nom} ${r.from_employee.prenom}` : (r.from_site?.nom_site || '—') },
-                        { key: 'to', label: 'Destination', render: (r) => r.to_employee ? `${r.to_employee.nom} ${r.to_employee.prenom}` : (r.to_site?.nom_site || '—') },
+                        { key: 'from', label: 'Origine', render: (r) => r.from_employee?.nom_complet || r.from_site?.nom_site || '—' },
+                        { key: 'to', label: 'Destination', render: (r) => r.to_employee?.nom_complet || r.to_site?.nom_site || '—' },
                         { key: 'date_mouvement', label: 'Date', render: (r) => r.date_mouvement?.slice(0, 10) },
                         {
                             key: 'actions',
@@ -91,11 +91,11 @@ export default function Mouvements({ mouvements, immobilisations, employees, sit
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <Select label="Employé source" value={form.data.from_employee_id} onChange={(e) => form.setData('from_employee_id', e.target.value)}>
                             <option value="">Aucun</option>
-                            {employees.map((e) => <option key={e.id} value={e.id}>{e.nom} {e.prenom}</option>)}
+                            {employees.map((e) => <option key={e.id} value={e.id}>{e.nom_complet}</option>)}
                         </Select>
                         <Select label="Employé destination" value={form.data.to_employee_id} onChange={(e) => form.setData('to_employee_id', e.target.value)}>
                             <option value="">Aucun</option>
-                            {employees.map((e) => <option key={e.id} value={e.id}>{e.nom} {e.prenom}</option>)}
+                            {employees.map((e) => <option key={e.id} value={e.id}>{e.nom_complet}</option>)}
                         </Select>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

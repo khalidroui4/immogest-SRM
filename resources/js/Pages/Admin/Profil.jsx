@@ -22,7 +22,7 @@ export default function Profil({ employee, user }) {
         });
     };
     const fullName = employee
-        ? `${employee.nom || ''} ${employee.prenom || ''}`.trim()
+        ? employee.nom_complet
         : (user?.name || `${user?.nom || ''} ${user?.prenom || ''}`.trim() || '—');
     const matricule = employee?.matricule || user?.matricule || '—';
 

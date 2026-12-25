@@ -30,7 +30,7 @@ class AffectationController extends Controller
             ])
                 ->latest()
                 ->get(),
-            'employees' => Employee::where('statut', 'actif')->orderBy('nom')->get(),
+            'employees' => Employee::where('statut', 'actif')->orderBy('nom_complet')->get(),
             'availableAssets' => Immobilisation::with('materiel')
                 ->where('statut', 'en_stock')
                 ->orderBy('numero_inventaire')

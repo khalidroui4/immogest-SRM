@@ -85,17 +85,16 @@ class DemoDataSeeder extends Seeder
 
         // 3. Employees
         $employeesData = [
-            ['matricule' => 'SRM-1001', 'nom' => 'BENALI', 'prenom' => 'Youssef'],
-            ['matricule' => 'SRM-1002', 'nom' => 'EL MANSOURI', 'prenom' => 'Khadija'],
-            ['matricule' => 'SRM-1003', 'nom' => 'AIT BRAHIM', 'prenom' => 'Rachid'],
-            ['matricule' => 'SRM-1004', 'nom' => 'CHRAIBI', 'prenom' => 'Salma'],
-            ['matricule' => 'SRM-1005', 'nom' => 'TAZI', 'prenom' => 'Omar'],
+            ['matricule' => 'SRM-1001', 'nom_complet' => 'BENALI Youssef'],
+            ['matricule' => 'SRM-1002', 'nom_complet' => 'EL MANSOURI Khadija'],
+            ['matricule' => 'SRM-1003', 'nom_complet' => 'AIT BRAHIM Rachid'],
+            ['matricule' => 'SRM-1004', 'nom_complet' => 'CHRAIBI Salma'],
+            ['matricule' => 'SRM-1005', 'nom_complet' => 'TAZI Omar'],
         ];
         $employees = collect($employeesData)->map(fn ($e, $i) => Employee::firstOrCreate(
             ['matricule' => $e['matricule']],
             [
-                'nom' => $e['nom'],
-                'prenom' => $e['prenom'],
+                'nom_complet' => $e['nom_complet'],
                 'fonction_id' => $fonctions[$i]->id,
                 'direction_id' => $directions[$i]->id,
                 'departement_id' => $departements[$i]->id,

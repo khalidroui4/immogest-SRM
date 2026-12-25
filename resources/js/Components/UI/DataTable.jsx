@@ -1,7 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-export default function DataTable({ columns, data, emptyMessage = 'Aucune donnée disponible.', onRowClick, pageSize = 20 }) {
+export default function DataTable({ columns, data, emptyMessage = 'Aucune donnée disponible.', onRowClick, pageSize = 20, hideFooter = false }) {
     const [page, setPage] = useState(1);
+    const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
+    const tableViewportRef = useRef(null);
+    const topScrollbarRef = useRef(null);
+    const scrollbarContentRef = useRef(null);
 
     const totalPages = Math.max(1, Math.ceil(data.length / pageSize));
 
@@ -14,9 +18,51 @@ export default function DataTable({ columns, data, emptyMessage = 'Aucune donné
         const start = (page - 1) * pageSize;
         return data.slice(start, start + pageSize);
     }, [data, page, pageSize]);
+
+    const syncScrollbarWidth = useCallback(() => {
+        const viewport = tableViewportRef.current;
+        if (!viewport) return;
+        setHasHorizontalOverflow(viewport.scrollWidth > viewport.clientWidth + 1);
+        if (scrollbarContentRef.current) {
+            scrollbarContentRef.current.style.width = `${viewport.scrollWidth}px`;
+        }
+    }, []);
+
+    useEffect(() => {
+        syncScrollbarWidth();
+        const viewport = tableViewportRef.current;
+        const table = viewport?.querySelector('table');
+        if (!viewport || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(syncScrollbarWidth);
+        observer.observe(viewport);
+        if (table) observer.observe(table);
+        return () => observer.disconnect();
+    }, [columns.length, data.length, syncScrollbarWidth]);
+
+    const syncScrollPosition = (source, target) => {
+        if (source && target && target.scrollLeft !== source.scrollLeft) {
+            target.scrollLeft = source.scrollLeft;
+        }
+    };
+
     return (
-        <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+        <div>
+            {hasHorizontalOverflow && <div
+                ref={topScrollbarRef}
+                onScroll={() => syncScrollPosition(topScrollbarRef.current, tableViewportRef.current)}
+                className="table-top-scrollbar overflow-x-auto overflow-y-hidden border-b border-slate-200 bg-slate-50/50"
+                aria-label="Défilement horizontal du tableau"
+                role="scrollbar"
+                aria-orientation="horizontal"
+            >
+                <div ref={scrollbarContentRef} className="h-3" />
+            </div>}
+            <div
+                ref={tableViewportRef}
+                onScroll={() => syncScrollPosition(tableViewportRef.current, topScrollbarRef.current)}
+                className="table-content-scrollbar-hidden overflow-x-auto"
+            >
+            <table className="w-full border-collapse text-left">
                 <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/70">
                         {columns.map((col) => (
@@ -62,31 +108,30 @@ export default function DataTable({ columns, data, emptyMessage = 'Aucune donné
                     )}
                 </tbody>
             </table>
-            {data.length > pageSize && (
+            </div>
+            {!hideFooter && data.length > 0 && (
                 <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
                     <span>
                         Affichage {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, data.length)} sur {data.length}
                     </span>
-                    <div className="flex items-center gap-1">
-                        <button
+                    <div className="flex items-center gap-1.5">
+                        {totalPages > 1 && <button
                             type="button"
                             onClick={() => setPage((p) => Math.max(1, p - 1))}
                             disabled={page === 1}
                             className="rounded border border-slate-200 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-default"
                         >
                             Précédent
-                        </button>
-                        <span className="px-2 font-medium">
-                            Page {page} / {totalPages}
-                        </span>
-                        <button
+                        </button>}
+                        <span className="px-2 font-medium">Page {page} / {totalPages}</span>
+                        {totalPages > 1 && <button
                             type="button"
                             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                             disabled={page === totalPages}
                             className="rounded border border-slate-200 px-2.5 py-1 hover:bg-slate-50 disabled:opacity-40 cursor-pointer disabled:cursor-default"
                         >
                             Suivant
-                        </button>
+                        </button>}
                     </div>
                 </div>
             )}

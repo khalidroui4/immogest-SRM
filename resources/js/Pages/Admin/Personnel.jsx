@@ -12,7 +12,7 @@ import DataTable from '@/Components/UI/DataTable';
 import FilterPanel from '@/Components/UI/FilterPanel';
 
 const EMPTY_FILTERS = {
-    matricule: '', nom: '', fonction_id: '', direction_id: '', departement_id: '',
+    matricule: '', nom_complet: '', fonction_id: '', direction_id: '', departement_id: '',
     division_id: '', service_id: '', province_id: '', site_id: '',
 };
 
@@ -21,7 +21,7 @@ export default function Personnel({ employees, directions = [], departements = [
     const [filterValues, setFilterValues] = useState({ ...EMPTY_FILTERS, ...filters });
     const [modalOpen, setModalOpen] = useState(false);
     const [editing, setEditing] = useState(null);
-    const form = useForm({ matricule: '', nom: '', prenom: '', direction_id: '', departement_id: '', division_id: '', service_id: '', fonction_id: '', province_id: '', site_id: '', email: '', telephone: '' });
+    const form = useForm({ matricule: '', nom_complet: '', direction_id: '', departement_id: '', division_id: '', service_id: '', fonction_id: '', province_id: '', site_id: '' });
 
     const availableSites = useMemo(() => sites.filter((site) => String(site.province_id) === String(form.data.province_id)), [sites, form.data.province_id]);
     const availableDirections = useMemo(() => directions.filter((direction) => direction.sites?.some((site) => String(site.id) === String(form.data.site_id))), [directions, form.data.site_id]);
@@ -50,11 +50,11 @@ export default function Personnel({ employees, directions = [], departements = [
         setEditing(employee);
         form.clearErrors();
         form.setData({
-            matricule: employee.matricule || '', nom: employee.nom || '', prenom: employee.prenom || '',
+            matricule: employee.matricule || '', nom_complet: employee.nom_complet || '',
             direction_id: employee.direction_id || '', departement_id: employee.departement_id || '',
             division_id: employee.division_id || '', service_id: employee.service_id || '',
             fonction_id: employee.fonction_id || '', province_id: employee.province_id || employee.site?.province_id || '',
-            site_id: employee.site_id || '', email: employee.email || '', telephone: employee.telephone || '',
+            site_id: employee.site_id || '',
         });
         setModalOpen(true);
     };
@@ -80,7 +80,7 @@ export default function Personnel({ employees, directions = [], departements = [
             <form onSubmit={submitFilters}>
                 <FilterPanel activeCount={filterCount} onReset={resetFilters}>
                     <Input label="Matricule" value={filterValues.matricule} onChange={(e) => updateFilter('matricule', e.target.value)} required={false} />
-                    <Input label="Nom / Prénom" value={filterValues.nom} onChange={(e) => updateFilter('nom', e.target.value)} required={false} />
+                    <Input label="Nom complet" value={filterValues.nom_complet} onChange={(e) => updateFilter('nom_complet', e.target.value)} required={false} />
                     <Select label="Fonction" value={filterValues.fonction_id} onChange={(e) => updateFilter('fonction_id', e.target.value)} required={false}><option value="">Toutes les fonctions</option>{fonctions.map((item) => <option key={item.id} value={item.id}>{item.nom_fonction}</option>)}</Select>
                     <Select label="Direction" value={filterValues.direction_id} onChange={(e) => updateFilter('direction_id', e.target.value)} required={false}><option value="">Toutes les directions</option>{directions.map((item) => <option key={item.id} value={item.id}>{item.nom_direction}</option>)}</Select>
                     <Select label="Département" value={filterValues.departement_id} onChange={(e) => updateFilter('departement_id', e.target.value)} required={false}><option value="">Tous les départements</option>{departements.map((item) => <option key={item.id} value={item.id}>{item.nom_departement}</option>)}</Select>
@@ -94,7 +94,7 @@ export default function Personnel({ employees, directions = [], departements = [
 
             <Card bodyClassName="p-0">
                 <DataTable columns={[
-                    { key: 'nom_complet', label: 'Nom et prénom', render: (row) => `${row.nom || ''} ${row.prenom || ''}`.trim() || '—', cellClassName: 'font-semibold text-slate-800' },
+                    { key: 'nom_complet', label: 'Nom complet', cellClassName: 'font-semibold text-slate-800' },
                     { key: 'fonction', label: 'Fonction', render: (row) => row.fonction?.nom_fonction || '—' },
                     { key: 'matricule', label: 'Matricule', cellClassName: 'font-mono text-xs font-semibold text-[#11508F]' },
                     { key: 'direction', label: 'Direction', render: (row) => row.direction?.nom_direction || '—' },
@@ -108,7 +108,7 @@ export default function Personnel({ employees, directions = [], departements = [
                         <button type="button" onClick={() => openEdit(row)} className="p-1.5 text-slate-500 hover:text-[#11508F]" title="Modifier"><Pencil className="h-4 w-4" /></button>
                         <button type="button" onClick={() => confirmDelete(`/admin/personnel/${row.id}`)} className="p-1.5 text-slate-500 hover:text-red-600" title="Archiver"><Trash2 className="h-4 w-4" /></button>
                     </div> },
-                ]} data={employees.data || []} pageSize={1000} emptyMessage="Aucun employé correspondant aux filtres." />
+                ]} data={employees.data || []} pageSize={1000} hideFooter emptyMessage="Aucun employé correspondant aux filtres." />
                 {employees.total > 0 && <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
                     <span>Affichage {employees.from}–{employees.to} sur {employees.total}</span>
                     <div className="flex items-center gap-2">
@@ -123,8 +123,7 @@ export default function Personnel({ employees, directions = [], departements = [
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <Input label="Matricule" value={form.data.matricule} onChange={(e) => form.setData('matricule', e.target.value)} error={form.errors.matricule} required />
-                        <Input label="Nom" value={form.data.nom} onChange={(e) => form.setData('nom', e.target.value)} error={form.errors.nom} required />
-                        <Input label="Prénom" value={form.data.prenom} onChange={(e) => form.setData('prenom', e.target.value)} error={form.errors.prenom} required />
+                        <div className="sm:col-span-2"><Input label="Nom complet" value={form.data.nom_complet} onChange={(e) => form.setData('nom_complet', e.target.value)} error={form.errors.nom_complet} required /></div>
                     </div>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <Select label="Province" value={form.data.province_id} onChange={(e) => setParent('province_id', e.target.value, ['site_id', 'direction_id', 'departement_id', 'division_id', 'service_id'])} error={form.errors.province_id} required={false}>
@@ -153,10 +152,6 @@ export default function Personnel({ employees, directions = [], departements = [
                     <Select label="Fonction" value={form.data.fonction_id} onChange={(e) => form.setData('fonction_id', e.target.value)} error={form.errors.fonction_id} required={false}>
                         <option value="">Sélectionner une fonction</option>{fonctions.map((item) => <option key={item.id} value={item.id}>{item.nom_fonction}</option>)}
                     </Select>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <Input label="Adresse e-mail" type="email" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} error={form.errors.email} required={false} />
-                        <Input label="Téléphone" value={form.data.telephone} onChange={(e) => form.setData('telephone', e.target.value)} error={form.errors.telephone} required={false} />
-                    </div>
                     <div className="flex justify-end gap-2 pt-2"><Button variant="secondary" onClick={() => setModalOpen(false)}>Annuler</Button><Button type="submit" loading={form.processing}>Enregistrer</Button></div>
                 </form>
             </Modal>

@@ -24,20 +24,18 @@ class EmployeeController extends Controller
     public function index(Request $request): Response
     {
         $filters = collect([
-            'matricule', 'nom', 'fonction_id', 'direction_id', 'departement_id',
+            'matricule', 'nom_complet', 'fonction_id', 'direction_id', 'departement_id',
             'division_id', 'service_id', 'province_id', 'site_id',
         ])->mapWithKeys(fn ($key) => [$key => trim((string) $request->query($key, ''))])->all();
 
         $query = Employee::with([
             'direction', 'departement', 'division', 'service', 'fonction', 'province', 'site',
         ])->when($filters['matricule'] !== '', fn ($q) => $q->whereRaw('LOWER(matricule) LIKE ?', ['%'.mb_strtolower($filters['matricule']).'%']))
-            ->when($filters['nom'] !== '', function ($q) use ($filters) {
-                $terms = preg_split('/\\s+/', mb_strtolower(trim($filters['nom'])), -1, PREG_SPLIT_NO_EMPTY);
+            ->when($filters['nom_complet'] !== '', function ($q) use ($filters) {
+                $terms = preg_split('/\\s+/', mb_strtolower(trim($filters['nom_complet'])), -1, PREG_SPLIT_NO_EMPTY);
                 foreach ($terms as $term) {
                     $needle = '%'.$term.'%';
-                    $q->where(fn ($nameQuery) => $nameQuery
-                        ->whereRaw('LOWER(nom) LIKE ?', [$needle])
-                        ->orWhereRaw('LOWER(prenom) LIKE ?', [$needle]));
+                    $q->whereRaw('LOWER(nom_complet) LIKE ?', [$needle]);
                 }
             });
 
@@ -86,8 +84,7 @@ class EmployeeController extends Controller
     {
         $data = $request->validate([
             'matricule' => ['required', 'string', 'max:50', Rule::unique('employees', 'matricule')->ignore($employee?->id)],
-            'nom' => ['required', 'string', 'max:100'],
-            'prenom' => ['required', 'string', 'max:100'],
+            'nom_complet' => ['required', 'string', 'max:200', Rule::unique('employees', 'nom_complet')->ignore($employee?->id)],
             'direction_id' => ['nullable', 'integer', 'exists:directions,id'],
             'departement_id' => ['nullable', 'integer', 'exists:departements,id'],
             'division_id' => ['nullable', 'integer', 'exists:divisions,id'],
@@ -95,27 +92,23 @@ class EmployeeController extends Controller
             'fonction_id' => ['nullable', 'integer', 'exists:fonctions,id'],
             'province_id' => ['nullable', 'integer', 'exists:provinces,id'],
             'site_id' => ['nullable', 'integer', 'exists:sites,id'],
-            'email' => ['nullable', 'email', 'max:255', Rule::unique('employees', 'email')->ignore($employee?->id)],
-            'telephone' => ['nullable', 'string', 'max:30'],
         ], [
             'matricule.unique' => 'Ce matricule est déjà utilisé.',
-            'nom.required' => 'Le nom est obligatoire.',
-            'prenom.required' => 'Le prénom est obligatoire.',
+            'nom_complet.required' => 'Le nom complet est obligatoire.',
+            'nom_complet.unique' => 'Un employé portant ce nom complet existe déjà.',
             '*.exists' => 'La valeur sélectionnée est invalide.',
         ]);
 
-        foreach (['direction_id', 'departement_id', 'division_id', 'service_id', 'fonction_id', 'province_id', 'site_id', 'email', 'telephone'] as $optionalField) {
+        foreach (['direction_id', 'departement_id', 'division_id', 'service_id', 'fonction_id', 'province_id', 'site_id'] as $optionalField) {
             $data[$optionalField] ??= null;
         }
 
         $duplicateName = Employee::query()
-            ->whereRaw('LOWER(nom) = ?', [mb_strtolower(trim($data['nom']))])
-            ->whereRaw('LOWER(prenom) = ?', [mb_strtolower(trim($data['prenom']))])
+            ->whereRaw('LOWER(nom_complet) = ?', [mb_strtolower(trim($data['nom_complet']))])
             ->when($employee, fn ($q) => $q->where('id', '!=', $employee->id))
             ->exists();
-
         if ($duplicateName) {
-            throw ValidationException::withMessages(['nom' => 'Un employé portant ce nom et ce prénom existe déjà.']);
+            throw ValidationException::withMessages(['nom_complet' => 'Un employé portant ce nom complet existe déjà.']);
         }
 
         if ($data['site_id'] && (!$data['province_id'] || !Site::whereKey($data['site_id'])->where('province_id', $data['province_id'])->exists())) {
@@ -139,9 +132,7 @@ class EmployeeController extends Controller
             throw ValidationException::withMessages(['service_id' => 'Le service sélectionné doit appartenir à la division choisie.']);
         }
 
-        foreach (['nom', 'prenom'] as $key) {
-            $data[$key] = trim($data[$key]);
-        }
+        $data['nom_complet'] = trim($data['nom_complet']);
 
         return $data;
     }
@@ -163,8 +154,7 @@ class EmployeeController extends Controller
         $employee->load(['direction', 'departement', 'division', 'service', 'fonction', 'province', 'site']);
         ExEmployee::create([
             'matricule' => $employee->matricule,
-            'nom' => $employee->nom,
-            'prenom' => $employee->prenom,
+            'nom_complet' => $employee->nom_complet,
             'direction' => $employee->direction?->nom_direction,
             'departement' => $employee->departement?->nom_departement,
             'division' => $employee->division?->nom_division,
@@ -172,8 +162,6 @@ class EmployeeController extends Controller
             'fonction' => $employee->fonction?->nom_fonction,
             'province' => $employee->province?->nom_province,
             'site' => $employee->site?->nom_site,
-            'email' => $employee->email,
-            'telephone' => $employee->telephone,
             'statut' => $employee->statut,
             'archived_at' => now(),
         ]);

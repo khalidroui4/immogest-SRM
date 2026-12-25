@@ -97,7 +97,7 @@ export default function Utilisateurs({ users, roles, employees }) {
                     </Select>
                     <Select label="Employé associé (optionnel)" value={form.data.employee_id} onChange={(e) => form.setData('employee_id', e.target.value)}>
                         <option value="">Aucun</option>
-                        {employees.map((e) => <option key={e.id} value={e.id}>{e.matricule} — {e.nom} {e.prenom}</option>)}
+                        {employees.map((e) => <option key={e.id} value={e.id}>{e.matricule} — {e.nom_complet}</option>)}
                     </Select>
                     <div className="flex justify-end gap-2 pt-2">
                         <Button variant="secondary" onClick={() => setModalOpen(false)}>Annuler</Button>

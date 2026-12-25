@@ -11,8 +11,7 @@ class Employee extends Model
 {
     protected $fillable = [
         'matricule',
-        'nom',
-        'prenom',
+        'nom_complet',
         'fonction_id',
         'direction_id',
         'departement_id',
@@ -20,8 +19,6 @@ class Employee extends Model
         'service_id',
         'province_id',
         'site_id',
-        'email',
-        'telephone',
         'date_embauche',
         'statut',
     ];

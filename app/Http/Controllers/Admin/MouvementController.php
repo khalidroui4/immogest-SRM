@@ -22,7 +22,7 @@ class MouvementController extends Controller
                 ->latest()
                 ->get(),
             'immobilisations' => Immobilisation::with('materiel')->orderBy('numero_inventaire')->get(),
-            'employees' => Employee::where('statut', 'actif')->orderBy('nom')->get(),
+            'employees' => Employee::where('statut', 'actif')->orderBy('nom_complet')->get(),
             'sites' => Site::orderBy('nom_site')->get(),
         ]);
     }

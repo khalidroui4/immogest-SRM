@@ -27,7 +27,7 @@ export default function Affectations({ affectations, employees, availableAssets 
         const affQ = affectateurFilter.trim().toLowerCase();
         return affectations.filter((a) => {
             if (refQ && !(a.reference_affectation || '').toLowerCase().includes(refQ)) return false;
-            const beneficiaire = a.employee ? `${a.employee.nom} ${a.employee.prenom}`.toLowerCase() : '';
+            const beneficiaire = a.employee?.nom_complet?.toLowerCase() || '';
             if (benQ && !beneficiaire.includes(benQ)) return false;
             if (affQ && !(a.affectateur || '').toLowerCase().includes(affQ)) return false;
             if (clotureFilter === 'cloture' && !a.cloture) return false;
@@ -130,7 +130,7 @@ export default function Affectations({ affectations, employees, availableAssets 
                 <DataTable
                     columns={[
                         { key: 'reference_affectation', label: 'Référence', cellClassName: 'font-mono text-xs font-semibold text-[#11508F]' },
-                        { key: 'employee', label: 'Bénéficiaire', render: (r) => <span className="font-medium text-slate-800">{r.employee ? `${r.employee.nom} ${r.employee.prenom}` : '—'}</span> },
+                        { key: 'employee', label: 'Bénéficiaire', render: (r) => <span className="font-medium text-slate-800">{r.employee?.nom_complet || '—'}</span> },
                         { key: 'employee_matricule', label: 'Matricule', render: (r) => <span className="font-mono text-xs text-[#11508F]">{r.employee?.matricule || '—'}</span> },
                         { key: 'employee_fonction', label: 'Fonction', render: (r) => r.employee?.fonction?.nom_fonction || '—' },
                         { key: 'employee_direction', label: 'Direction', render: (r) => r.employee?.direction?.nom_direction || '—' },
@@ -231,7 +231,7 @@ export default function Affectations({ affectations, employees, availableAssets 
                     >
                         <option value="">Sélectionner un employé</option>
                         {employees.map((emp) => (
-                            <option key={emp.id} value={emp.id}>{emp.matricule} — {emp.nom} {emp.prenom}</option>
+                            <option key={emp.id} value={emp.id}>{emp.matricule} — {emp.nom_complet}</option>
                         ))}
                     </Select>
 

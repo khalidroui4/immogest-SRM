@@ -18,7 +18,7 @@ class UserController extends Controller
         return Inertia::render('Admin/Utilisateurs', [
             'users' => User::with(['roles', 'employee'])->latest()->get(),
             'roles' => Role::orderBy('name')->get(),
-            'employees' => Employee::orderBy('nom')->get(),
+            'employees' => Employee::orderBy('nom_complet')->get(),
         ]);
     }
 

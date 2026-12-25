@@ -73,7 +73,6 @@ export default function Emplacements({ provinces = [], sites = [] }) {
                     <DataTable
                         columns={[
                             { key: 'nom_site', label: 'Nom du site', cellClassName: 'font-semibold text-[#11508F]' },
-                            { key: 'code_site', label: 'Code', cellClassName: 'font-mono text-xs' },
                             { key: 'adresse', label: 'Adresse', cellClassName: 'text-slate-600' },
                             {
                                 key: 'immobilisations_count',
